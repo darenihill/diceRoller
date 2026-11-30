@@ -53,16 +53,18 @@ describe('Two open tabs keep each other\'s saved games (high)', () => {
     expect(tabB.result.current.savedConfigs['Catan night']).toBeTruthy();
   });
 
-  it('a game kept on screen when storage was full is not dropped by the next save', () => {
+  it('a refused save leaves the list as storage has it, and the next save still works', () => {
+    // Rule changed 2026-11-30 (code review 2026-11-28): a refused game is no
+    // longer kept on screen, so it can't make later saves fail too
     const tab = renderHook(() => useStorage());
     const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
     });
-    act(() => tab.result.current.saveConfig('Catan night', [die()]));
+    act(() => { tab.result.current.saveConfig('Catan night', [die()]); });
     full.mockRestore();
-    act(() => tab.result.current.saveConfig('systemAutosave', []));
-    expect(tab.result.current.savedConfigs['Catan night']).toBeTruthy();
-    expect(games()['Catan night']).toBeTruthy();
+    act(() => { tab.result.current.saveConfig('systemAutosave', []); });
+    expect(tab.result.current.savedConfigs['Catan night']).toBeUndefined();
+    expect(games().systemAutosave).toBeTruthy();
   });
 });
 

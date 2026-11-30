@@ -14,9 +14,12 @@ export function sanitizeSavedConfigs(input: unknown): Record<string, DiceConfig>
   for (const [key, raw] of Object.entries(input as Record<string, unknown>)) {
     if (!raw || typeof raw !== 'object') continue;
     const entry = raw as Record<string, unknown>;
+    // The key is the game's name: the Games list deletes by the name it
+    // shows, so a hand-edited backup whose name differed from its key left a
+    // game nobody could delete (code review 2026-11-28)
     entries.push([key, {
       ...(entry as object),
-      name: typeof entry.name === 'string' ? entry.name : key,
+      name: key,
       config: Array.isArray(entry.config) ? entry.config as DiceData[] : [],
     } as DiceConfig]);
   }
@@ -48,25 +51,14 @@ export function useStorage() {
   // Read when the hook first runs, so a save never starts from an empty list
   const [savedConfigs, setSavedConfigs] = useState<Record<string, DiceConfig>>(() => readStoredGames() ?? {});
   const latest = useRef(savedConfigs);
-  // Games whose save storage refused: still shown, and kept by the next save
-  const unsaved = useRef<Record<string, DiceConfig | null>>({});
 
   const show = useCallback((games: Record<string, DiceConfig>) => {
     latest.current = games;
     setSavedConfigs(games);
   }, []);
 
-  /** What storage holds, with this tab's refused saves laid over it */
-  const current = useCallback((): Record<string, DiceConfig> => {
-    const stored = readStoredGames();
-    if (stored === null) return latest.current;
-    const out = { ...stored };
-    for (const [name, entry] of Object.entries(unsaved.current)) {
-      if (entry) Object.defineProperty(out, name, { value: entry, enumerable: true, writable: true, configurable: true });
-      else delete out[name];
-    }
-    return out;
-  }, []);
+  /** What storage holds now */
+  const current = useCallback((): Record<string, DiceConfig> => readStoredGames() ?? latest.current, []);
 
   // Another tab saved or deleted a game: show the list as it is now
   useEffect(() => {
@@ -82,26 +74,28 @@ export function useStorage() {
    * Each change starts from what storage holds now, not this tab's copy from
    * when it opened: a second open tab's autosave used to write its old list
    * over games saved in the other tab (code review 2026-11-21).
+   * A change storage refuses isn't shown: the list says what will be there
+   * after a reload, and a refused game kept in memory made every later
+   * autosave fail too (code review 2026-11-28). Returns whether it saved.
    */
-  const change = useCallback((edit: (games: Record<string, DiceConfig>) => Record<string, DiceConfig>, touched: string, entry: DiceConfig | null) => {
-    if (savesFrozen) return;
+  const change = useCallback((edit: (games: Record<string, DiceConfig>) => Record<string, DiceConfig>): boolean => {
+    if (savesFrozen) return false;
     const updated = edit(current());
-    if (saveItem(SAVED.games, JSON.stringify(updated))) unsaved.current = {};
-    else unsaved.current = { ...unsaved.current, [touched]: entry };
+    if (!saveItem(SAVED.games, JSON.stringify(updated))) return false;
     show(updated);
+    return true;
   }, [current, show]);
 
   const saveConfig = useCallback((name: string, config: DiceData[]) => {
-    const entry = { name, config };
-    change(games => ({ ...games, [name]: entry }), name, entry);
+    return change(games => ({ ...games, [name]: { name, config } }));
   }, [change]);
 
   const deleteConfig = useCallback((name: string) => {
-    change(games => {
+    return change(games => {
       const updated = { ...games };
       delete updated[name];
       return updated;
-    }, name, null);
+    });
   }, [change]);
 
   /** Puts a deleted game back in the place it had in the list (used by Undo) */
@@ -110,7 +104,7 @@ export function useStorage() {
       const entries = Object.entries(games).filter(([key]) => key !== entry.name);
       entries.splice(Math.min(Math.max(at, 0), entries.length), 0, [entry.name, entry]);
       return Object.fromEntries(entries);
-    }, entry.name, entry);
+    });
   }, [change]);
 
   const getSystemAutosave = useCallback((): DiceConfig | null => {

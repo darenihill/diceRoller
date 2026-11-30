@@ -576,7 +576,12 @@ function App() {
     const name = mode === 'keepBoth' || (mode === 'new' && userSaveNames.includes(typed))
       ? nextFreeSaveName(typed, userSaveNames)
       : typed;
-    saveConfig(name, diceList);
+    // Storage refused it: the storage-full message is up, so no "Saved"
+    // (code review 2026-11-28)
+    if (!saveConfig(name, diceList)) {
+      setSavePromptOpen(false);
+      return;
+    }
     // The top line now names the save, not the game it was made from (review 2026-11-06)
     setLoadedSet({ name, signature: diceSignature(diceList) });
     // The save's name is the user's own text, so only the dice count goes to analytics
@@ -682,7 +687,8 @@ function App() {
   const handleDeleteSave = (name: string) => {
     const saved = savedConfigs[name];
     const at = Object.keys(savedConfigs).indexOf(name);
-    deleteConfig(name);
+    // Storage refused it: the game is still there, so no "Deleted"
+    if (!deleteConfig(name)) return;
     // Undo puts it back in its place; deleting another while the bar is up
     // (a double tap slides the next game's bin under the finger) joins the same Undo
     if (saved) offerUndo(`Deleted ${name}`, () => restoreConfig(saved, at), {
