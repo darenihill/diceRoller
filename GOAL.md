@@ -5,6 +5,19 @@ customdiceroller.com. Public app: every merge to master publishes the site.
 
 ## Next items
 
+- Code review check, 2026-11-30 (high): two open tabs, "just switching
+  tabs is enough". Done when a real two-tab browser check and a vitest
+  show a game saved in one tab survives the other tab being hidden, shown
+  and closed, and a reload.
+- Code review fix, 2026-11-30: a game storage refuses never says "Saved"
+  and isn't kept in memory to make later saves fail. Done when a test
+  passes.
+- Code review check, 2026-11-30: a too-big restore leaves games as they
+  were, and the next autosave keeps them. Done when a test passes.
+- Code review check, 2026-11-30: any JSON with a "version" is refused.
+  Done when a test passes.
+- Code review fix, 2026-11-30: a game from a hand-edited backup whose name
+  differs from its key can be deleted. Done when a test passes.
 - ~~Done 2026-11-23~~ Code review fix, 2026-11-23 (high): a second open tab no longer wipes
   games saved in the other tab. Done when a two-tab test passes and
   reviews/2026-11-23-neon-fixes.md lists it.
