@@ -41,7 +41,6 @@ import { useUndo, dieLabel, UNDO_WINDOW_MS } from './hooks/useUndo';
 import { UndoBar } from './components/UndoBar';
 import { spokenTotal } from './utils/totalMath';
 import { ShareModal } from './components/modals/ShareModal';
-import { StatsModal } from './components/modals/StatsModal';
 import { TableView } from './components/TableView';
 import { tableTiles, tableMath } from './utils/tableView';
 import { gameKeyOf } from './utils/rollGroups';
@@ -229,7 +228,7 @@ function App() {
   }, []);
 
   // Modals state
-  const [modalOpen, setModalOpen] = useState<'help' | 'history' | 'sets' | 'customize' | 'stats' | 'about' | 'install' | null>(null);
+  const [modalOpen, setModalOpen] = useState<'help' | 'history' | 'sets' | 'customize' | 'about' | 'install' | null>(null);
   const { installed, install } = useInstallApp();
 
   // Install app: the browser's own install box, or the how-to where there is none
@@ -577,7 +576,12 @@ function App() {
     const name = mode === 'keepBoth' || (mode === 'new' && userSaveNames.includes(typed))
       ? nextFreeSaveName(typed, userSaveNames)
       : typed;
-    saveConfig(name, diceList);
+    // Storage refused it: the storage-full message is up, so no "Saved"
+    // (code review 2026-11-28)
+    if (!saveConfig(name, diceList)) {
+      setSavePromptOpen(false);
+      return;
+    }
     // The top line now names the save, not the game it was made from (review 2026-11-06)
     setLoadedSet({ name, signature: diceSignature(diceList) });
     // The save's name is the user's own text, so only the dice count goes to analytics
@@ -631,7 +635,7 @@ function App() {
   };
 
   // A window picked from the menu closes the menu, as Save and Share do, so closing it lands on the dice
-  const openFromMenu = (which: 'help' | 'history' | 'stats' | 'sets' | 'customize') => {
+  const openFromMenu = (which: 'help' | 'history' | 'sets' | 'customize') => {
     setMenuOpen(false);
     setModalOpen(which);
   };
@@ -683,7 +687,8 @@ function App() {
   const handleDeleteSave = (name: string) => {
     const saved = savedConfigs[name];
     const at = Object.keys(savedConfigs).indexOf(name);
-    deleteConfig(name);
+    // Storage refused it: the game is still there, so no "Deleted"
+    if (!deleteConfig(name)) return;
     // Undo puts it back in its place; deleting another while the bar is up
     // (a double tap slides the next game's bin under the finger) joins the same Undo
     if (saved) offerUndo(`Deleted ${name}`, () => restoreConfig(saved, at), {
@@ -794,7 +799,7 @@ function App() {
     }
   };
 
-  // Erase everything (owner, 2026-11-10): asked first in Usage stats. From
+  // Erase everything (owner, 2026-11-10): asked first in History's Stats tab. From
   // here this page saves nothing more, not even the autosave as it unloads,
   // and an open Undo bar goes, so nothing comes back before the reload. No
   // Undo: the panel says it can't be undone
@@ -1290,7 +1295,6 @@ function App() {
         onIdeas={() => window.open('https://forms.gle/wqYaKsEZ5FQwizuMA', '_blank', 'noopener,noreferrer')}
         onHelp={() => openFromMenu('help')}
         onHistory={() => openFromMenu('history')}
-        onStats={() => openFromMenu('stats')}
         onSets={() => openFromMenu('sets')}
         onCustomize={() => openFromMenu('customize')}
         onDeleteAll={handleDeleteAll}
@@ -1343,7 +1347,8 @@ function App() {
 
       <HistoryModal 
         isOpen={modalOpen === 'history'} 
-        onClose={() => setModalOpen(null)} 
+        onClose={() => setModalOpen(null)}
+        onEraseEverything={handleEraseEverything}
         rollHistory={rollHistory}
         onClearHistory={handleClearHistory}
         onClearGame={handleClearGame}
@@ -1408,12 +1413,6 @@ function App() {
       <ShareModal
         url={shareFallbackUrl}
         onClose={() => setShareFallbackUrl(null)}
-      />
-
-      <StatsModal
-        isOpen={modalOpen === 'stats'}
-        onClose={() => setModalOpen(null)}
-        onEraseEverything={handleEraseEverything}
       />
 
       {/* Toast Notification. With a dialog open the bar sits at the screen's

@@ -5,6 +5,34 @@ customdiceroller.com. Public app: every merge to master publishes the site.
 
 ## Next items
 
+- ~~Done 2026-11-30~~ Code review check, 2026-11-30 (high): two open tabs, "just switching
+  tabs is enough". Done when a real two-tab browser check and a vitest
+  show a game saved in one tab survives the other tab being hidden, shown
+  and closed, and a reload.
+- ~~Done 2026-11-30~~ Code review fix, 2026-11-30: a game storage refuses never says "Saved"
+  and isn't kept in memory to make later saves fail. Done when a test
+  passes.
+- ~~Done 2026-11-30~~ Code review check, 2026-11-30: a too-big restore leaves games as they
+  were, and the next autosave keeps them. Done when a test passes.
+- ~~Done 2026-11-30~~ Code review check, 2026-11-30: any JSON with a "version" is refused.
+  Done when a test passes.
+- ~~Done 2026-11-30~~ Code review fix, 2026-11-30: a game from a hand-edited backup whose name
+  differs from its key can be deleted. Done when a test passes.
+- ~~Done 2026-11-23~~ Code review fix, 2026-11-23 (high): a second open tab no longer wipes
+  games saved in the other tab. Done when a two-tab test passes and
+  reviews/2026-11-23-neon-fixes.md lists it.
+- ~~Done 2026-11-23~~ Code review fix, 2026-11-23 (medium): the four landing pages carry their
+  own description, not the home page's. Done when a test checks each
+  generated page's description.
+- ~~Done 2026-11-23~~ Code review fix, 2026-11-23 (medium): a backup that runs out of room
+  changes nothing, instead of half the settings. Done when a mid-import
+  quota test passes.
+- ~~Done 2026-11-23~~ Code review fix, 2026-11-23 (low): removing or clearing dice mid-roll
+  logs no roll for dice that are gone. Done when a test passes.
+- ~~Done 2026-11-23~~ Code review fix, 2026-11-23 (low): a JSON file that only has a "version"
+  field (package.json) isn't taken for a backup. Done when a test passes.
+- ~~Done 2026-11-23~~ Code review fix, 2026-11-23 (low): a game named __proto__ survives a
+  reload. Done when a test passes.
 - ~~Done 2026-11-14~~ Polish, 2026-11-14: the main flow (set dice, Roll, read the total, Hold,
   roll again) at 390px against two or three top-rated apps. Done when:
   reviews/2026-11-14-ui-top-apps.md has before and after notes with

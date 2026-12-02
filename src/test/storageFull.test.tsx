@@ -24,8 +24,9 @@ describe('Storage full', () => {
   it('saving a game with full storage does not break the app', () => {
     fillStorage();
     const { result } = renderHook(() => useStorage());
-    expect(() => act(() => result.current.saveConfig('Catan night', []))).not.toThrow();
-    expect(result.current.savedConfigs['Catan night']).toBeDefined();
+    expect(() => act(() => { result.current.saveConfig('Catan night', []); })).not.toThrow();
+    // A refused game isn't listed: it wouldn't be there after a reload (code review 2026-11-28)
+    expect(result.current.savedConfigs['Catan night']).toBeUndefined();
 
     render(<App />);
     expect(screen.getByRole('button', { name: 'Roll dice' })).toBeInTheDocument();

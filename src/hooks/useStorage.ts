@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import type { DiceConfig, DiceData } from '../types';
 import { readItem, saveItem } from '../utils/safeStorage';
 import { SAVED } from '../utils/savedValues';
@@ -9,18 +9,34 @@ import { SAVED } from '../utils/savedValues';
  * A name that isn't text would crash that screen every time it opened.
  */
 export function sanitizeSavedConfigs(input: unknown): Record<string, DiceConfig> {
-  const out: Record<string, DiceConfig> = {};
-  if (!input || typeof input !== 'object' || Array.isArray(input)) return out;
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return {};
+  const entries: [string, DiceConfig][] = [];
   for (const [key, raw] of Object.entries(input as Record<string, unknown>)) {
     if (!raw || typeof raw !== 'object') continue;
     const entry = raw as Record<string, unknown>;
-    out[key] = {
+    // The key is the game's name: the Games list deletes by the name it
+    // shows, so a hand-edited backup whose name differed from its key left a
+    // game nobody could delete (code review 2026-11-28)
+    entries.push([key, {
       ...(entry as object),
-      name: typeof entry.name === 'string' ? entry.name : key,
+      name: key,
       config: Array.isArray(entry.config) ? entry.config as DiceData[] : [],
-    } as DiceConfig;
+    } as DiceConfig]);
   }
-  return out;
+  // fromEntries, not out[key] = …: a game named __proto__ set the object's
+  // prototype instead and vanished on reload (code review 2026-11-21)
+  return Object.fromEntries(entries);
+}
+
+/** The saved games as storage holds them now, or null when it can't be read */
+function readStoredGames(): Record<string, DiceConfig> | null {
+  try {
+    const stored = readItem(SAVED.games);
+    return stored ? sanitizeSavedConfigs(JSON.parse(stored)) : {};
+  } catch (e) {
+    console.error("Failed to load configs", e);
+    return null;
+  }
 }
 
 // Set once a backup has been put back and the page is about to reload: the
@@ -32,53 +48,64 @@ export function freezeSaves(): void { savesFrozen = true; }
 export function unfreezeSavesForTests(): void { savesFrozen = false; }
 
 export function useStorage() {
-  const [savedConfigs, setSavedConfigs] = useState<Record<string, DiceConfig>>({});
+  // Read when the hook first runs, so a save never starts from an empty list
+  const [savedConfigs, setSavedConfigs] = useState<Record<string, DiceConfig>>(() => readStoredGames() ?? {});
+  const latest = useRef(savedConfigs);
 
-  // Load from local storage on mount
-  useEffect(() => {
-    const loadFromStorage = () => {
-      try {
-        const stored = readItem(SAVED.games);
-        if (stored) {
-          setSavedConfigs(sanitizeSavedConfigs(JSON.parse(stored)));
-        }
-      } catch (e) {
-        console.error("Failed to load configs", e);
-      }
-    };
-    loadFromStorage();
+  const show = useCallback((games: Record<string, DiceConfig>) => {
+    latest.current = games;
+    setSavedConfigs(games);
   }, []);
+
+  /** What storage holds now */
+  const current = useCallback((): Record<string, DiceConfig> => readStoredGames() ?? latest.current, []);
+
+  // Another tab saved or deleted a game: show the list as it is now
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== SAVED.games || (e.storageArea && e.storageArea !== localStorage)) return;
+      if (!savesFrozen) show(current());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [current, show]);
+
+  /**
+   * Each change starts from what storage holds now, not this tab's copy from
+   * when it opened: a second open tab's autosave used to write its old list
+   * over games saved in the other tab (code review 2026-11-21).
+   * A change storage refuses isn't shown: the list says what will be there
+   * after a reload, and a refused game kept in memory made every later
+   * autosave fail too (code review 2026-11-28). Returns whether it saved.
+   */
+  const change = useCallback((edit: (games: Record<string, DiceConfig>) => Record<string, DiceConfig>): boolean => {
+    if (savesFrozen) return false;
+    const updated = edit(current());
+    if (!saveItem(SAVED.games, JSON.stringify(updated))) return false;
+    show(updated);
+    return true;
+  }, [current, show]);
 
   const saveConfig = useCallback((name: string, config: DiceData[]) => {
-    setSavedConfigs((prev) => {
-      if (savesFrozen) return prev;
-      const updated = { ...prev, [name]: { name, config } };
-      saveItem(SAVED.games, JSON.stringify(updated));
-      return updated;
-    });
-  }, []);
+    return change(games => ({ ...games, [name]: { name, config } }));
+  }, [change]);
 
   const deleteConfig = useCallback((name: string) => {
-    setSavedConfigs((prev) => {
-      if (savesFrozen) return prev;
-      const updated = { ...prev };
+    return change(games => {
+      const updated = { ...games };
       delete updated[name];
-      saveItem(SAVED.games, JSON.stringify(updated));
       return updated;
     });
-  }, []);
+  }, [change]);
 
   /** Puts a deleted game back in the place it had in the list (used by Undo) */
   const restoreConfig = useCallback((entry: DiceConfig, at: number) => {
-    setSavedConfigs((prev) => {
-      if (savesFrozen) return prev;
-      const entries = Object.entries(prev).filter(([key]) => key !== entry.name);
+    change(games => {
+      const entries = Object.entries(games).filter(([key]) => key !== entry.name);
       entries.splice(Math.min(Math.max(at, 0), entries.length), 0, [entry.name, entry]);
-      const updated = Object.fromEntries(entries);
-      saveItem(SAVED.games, JSON.stringify(updated));
-      return updated;
+      return Object.fromEntries(entries);
     });
-  }, []);
+  }, [change]);
 
   const getSystemAutosave = useCallback((): DiceConfig | null => {
     try {
