@@ -5,11 +5,11 @@ customdiceroller.com. Public app: every merge to master publishes the site.
 
 ## Next items
 
-- Code review fix, 2026-12-07 (high): Undo while a die's settings are open
+- ~~Done 2026-12-07~~ Code review fix, 2026-12-07 (high): Undo while a die's settings are open
   no longer blanks the app. Done when a browser check and a test pass.
-- Code review check, 2026-12-07: two tabs, oversize backup, the version
+- ~~Done 2026-12-07~~ Code review check, 2026-12-07: two tabs, oversize backup, the version
   check and __proto__ re-checked at master, with proof.
-- Code review fix, 2026-12-07 (low): a backup with no default dice leaves
+- ~~Done 2026-12-07~~ Code review fix, 2026-12-07 (low): a backup with no default dice leaves
   this device's default dice. Done when a test passes.
 - ~~Done 2026-11-30~~ Code review check, 2026-11-30 (high): two open tabs, "just switching
   tabs is enough". Done when a real two-tab browser check and a vitest
