@@ -139,6 +139,11 @@ function App() {
     return landing?.name ? { name: landing.name, signature: diceSignature(landing.dice) } : null;
   });
   const [editingDiceId, setEditingDiceId] = useState<string | null>(null);
+  // The die whose settings are open. Undo can take it away (Undo of a loaded
+  // game puts the old dice back), which blanked the whole app (code review
+  // 2026-12-05): its settings close instead.
+  const editingDie = editingDiceId === null ? undefined : diceList.find(d => d.id === editingDiceId);
+  if (editingDiceId !== null && !editingDie) setEditingDiceId(null);
   // The very first visit opens the first die's buttons, exactly as a tap
   // does, once per phone (owner, 2026-11-10: "Show the buttons once"). Read
   // before anything is saved this visit; a share link or a search page opens
@@ -1470,10 +1475,10 @@ function App() {
       </div>
 
       {/* Dice Settings Modal */}
-      {editingDiceId && (
+      {editingDie && (
         <DiceSettingsModal 
-          dice={diceList.find(d => d.id === editingDiceId)!}
-          isOpen={!!editingDiceId}
+          dice={editingDie}
+          isOpen
           onClose={() => setEditingDiceId(null)}
           onUpdate={handleUpdateDie}
           onRemove={handleRemoveDie}
