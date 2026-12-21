@@ -24,7 +24,7 @@ describe('Target hit check', () => {
 
 const base = {
   isOpen: true, onClose: () => {}, theme: 'theme-dark', onSelectTheme: () => {},
-  soundEnabled: false, onToggleSound: () => {}, onChangeTargetHighlight: () => {},
+  onChangeTargetHighlight: () => {},
   telemetryEnabled: true, onToggleTelemetry: () => {}, diceScale: 1, onChangeDiceScale: () => {},
 };
 

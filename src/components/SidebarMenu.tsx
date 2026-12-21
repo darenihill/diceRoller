@@ -38,6 +38,8 @@ interface SidebarMenuProps {
   onToggleRpgMode: () => void;
   tableView: boolean;
   onToggleTableView: () => void;
+  soundEnabled: boolean;
+  onToggleSound: () => void;
   /** Install app tile; left out once the app runs from the home screen */
   onInstall?: () => void;
   /** A dialog is open: a menu closing because a tile opened one goes at once,
@@ -46,7 +48,7 @@ interface SidebarMenuProps {
 }
 
 export const SidebarMenu: React.FC<SidebarMenuProps> = ({
-  isOpen, onToggle, onDonate, onIdeas, onHelp, onHistory, onSets, onCustomize, onDeleteAll, onSave, onShare, onSetDefault, rpgMode, onToggleRpgMode, tableView, onToggleTableView, onInstall, dialogOpen = false
+  isOpen, onToggle, onDonate, onIdeas, onHelp, onHistory, onSets, onCustomize, onDeleteAll, onSave, onShare, onSetDefault, rpgMode, onToggleRpgMode, tableView, onToggleTableView, soundEnabled, onToggleSound, onInstall, dialogOpen = false
 }) => {
   const toggleRef = useRef<HTMLButtonElement>(null);
   // Escape closes the menu, as it does every dialog, and focus goes back to the menu button
@@ -107,6 +109,13 @@ export const SidebarMenu: React.FC<SidebarMenuProps> = ({
               <div className={`${styles.menuColumn} ${styles.groupSettings}`}>
                 <div className={styles.menuColumnHeader}>Settings</div>
                 <button className={styles.menuItem} onClick={onCustomize}><Palette size={18} /> <span>Customize</span></button>
+                {/* Sound moved here from Customize when Usage stats left a gap of
+                    one (owner, 2026-12-21: add it back "or think of a better option") */}
+                <button className={styles.menuItem} onClick={onToggleSound} aria-pressed={soundEnabled}
+                  title="Play a sound when the dice roll">
+                  {soundEnabled ? <ToggleRight size={18} color="var(--md-sys-color-primary)" /> : <ToggleLeft size={18} />}
+                  <span>Sound</span>
+                </button>
                 <button className={styles.menuItem} onClick={onToggleTableView} aria-pressed={tableView}
                   title="Show each roll's total big for the whole table">
                   {tableView ? <ToggleRight size={18} color="var(--md-sys-color-primary)" /> : <ToggleLeft size={18} />}
