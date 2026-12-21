@@ -29,6 +29,8 @@ interface HistoryModalProps {
   onReuse?: (roll: RollHistoryItem) => void;
   /** Erase all, once asked in the Stats tab: takes everything off this phone and reloads */
   onEraseEverything?: () => void;
+  /** Opens Recently deleted; left out while no cleared rolls wait there */
+  onOpenDeleted?: () => void;
 }
 
 export const HistoryModal: React.FC<HistoryModalProps> = ({
@@ -43,6 +45,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
   rollAdvantage = 'normal',
   onReuse,
   onEraseEverything,
+  onOpenDeleted,
 }) => {
   // History by game (owner, 2026-11-05): Frequency counts the game on the table
   // now, with chips for the last few games before it and All
@@ -147,10 +150,16 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
     </div>
   );
 
+  const deletedButton = onOpenDeleted && (
+    <button className={`md-button md-button-surface ${modalStyles.deletedLink}`} onClick={onOpenDeleted}>
+      Recently deleted
+    </button>
+  );
+
   if (asking !== null) {
     // Only Not now, Erase all and the dialog's × can be reached while it asks
     return (
-      <Modal isOpen={isOpen} onClose={onClose} title="History">
+      <Modal isOpen={isOpen} onClose={onClose} title="History" notice="none">
         <EraseAsk
           question={asking}
           onErase={() => onEraseEverything?.()}
@@ -163,7 +172,10 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="History" header={tabsHeader}>
       {tab !== 'stats' && rollHistory.length === 0 ? (
-        <p style={{ color: 'var(--md-sys-color-on-surface-variant)', textAlign: 'center', padding: '16px 0' }}>No rolls yet. Each roll shows here.</p>
+        <div className={modalStyles.emptyHistory}>
+          <p>No rolls yet. Each roll shows here.</p>
+          {deletedButton}
+        </div>
       ) : (
         <div
           role="tabpanel"
@@ -250,6 +262,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
                 </React.Fragment>
               ))}
             </div>
+            {deletedButton}
           </>)}
           {tab === 'frequency' && (<>
             {/* Session Frequency Histogram */}

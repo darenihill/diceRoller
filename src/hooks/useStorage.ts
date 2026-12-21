@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import type { DiceConfig, DiceData } from '../types';
 import { readItem, saveItem } from '../utils/safeStorage';
 import { SAVED } from '../utils/savedValues';
+import { nextFreeSaveName } from '../utils/setName';
 
 /**
  * Saved games can come from a backup file, which anyone can hand-edit. Keep
@@ -98,13 +99,20 @@ export function useStorage() {
     });
   }, [change]);
 
-  /** Puts a deleted game back in the place it had in the list (used by Undo) */
-  const restoreConfig = useCallback((entry: DiceConfig, at: number) => {
-    change(games => {
-      const entries = Object.entries(games).filter(([key]) => key !== entry.name);
-      entries.splice(Math.min(Math.max(at, 0), entries.length), 0, [entry.name, entry]);
+  /**
+   * Puts a deleted game back in the place it had in the list (used by Undo and
+   * Recently deleted). A game saved under its name since keeps it, and this one
+   * takes the next free name. Returns its name, or null when storage refused it.
+   */
+  const restoreConfig = useCallback((entry: DiceConfig, at: number): string | null => {
+    let name = entry.name;
+    const saved = change(games => {
+      const entries = Object.entries(games);
+      if (Object.hasOwn(games, name)) name = nextFreeSaveName(name, Object.keys(games));
+      entries.splice(Math.min(Math.max(at, 0), entries.length), 0, [name, { ...entry, name }]);
       return Object.fromEntries(entries);
     });
+    return saved ? name : null;
   }, [change]);
 
   const getSystemAutosave = useCallback((): DiceConfig | null => {

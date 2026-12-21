@@ -1,6 +1,17 @@
 type Listener = () => void;
 const listeners = new Set<Listener>();
 
+// What can give way when storage is full (recentlyDeleted.ts): tries the save
+// again with its own rows set aside, and says whether it then fitted
+type RoomMaker = (save: () => boolean) => boolean;
+let makeRoom: RoomMaker | null = null;
+export function whenFull(maker: RoomMaker): void { makeRoom = maker; }
+
+/** Tries a save, then again with what can give way set aside when it doesn't fit */
+export function withRoom(save: () => boolean): boolean {
+  return save() || !!makeRoom?.(save);
+}
+
 /**
  * Saves one value on this device. When the browser refuses (storage full,
  * or storage turned off), the app keeps running and the storage-full message
@@ -8,14 +19,10 @@ const listeners = new Set<Listener>();
  * Returns whether the value was saved.
  */
 export function saveItem(key: string, value: string): boolean {
-  try {
-    localStorage.setItem(key, value);
-    return true;
-  } catch (e) {
-    console.error(`Could not save ${key}`, e);
-    listeners.forEach(l => l());
-    return false;
-  }
+  if (withRoom(() => saveQuietly(key, value))) return true;
+  console.error(`Could not save ${key}`);
+  listeners.forEach(l => l());
+  return false;
 }
 
 /**

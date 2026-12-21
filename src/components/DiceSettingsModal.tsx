@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useId } from 'react';
 import type { DiceData } from '../types';
 import { Modal } from './Modal';
+import { DialogNotice } from './DialogNotice';
 import { FACE_ICON_PREFIX, parseFaceContent, buildFace, faceNumericValue, getContrastColor, colourEveryFace, faceParts, joinFace, colorName } from '../utils/diceUtils';
 import { X, Plus, Minus, Star, Check, Copy, Trash2, ImagePlus, ImageOff, Rainbow, Palette, Smile, Type, ChevronDown, GripVertical } from 'lucide-react';
 import { addFaceImage, useFaceImages, shrinkImage } from '../utils/faceImages';
@@ -27,12 +28,17 @@ interface DiceSettingsModalProps {
   onClone: (template: Partial<DiceData>) => void;
   /** Every die on screen, so pictures still in use are never let go */
   allDice: DiceData[];
+  /** Says what just happened to the faces, in the app's one Undo bar when
+   *  `revert` can put them back: given the die as it is then, what to change */
+  onNote?: (text: string, revert?: (die: DiceData) => Partial<DiceData>) => void;
+  /** That Undo is still on offer for this die, so another move joins it */
+  noteUp?: boolean;
 }
 
 // Adding, removing or replacing a die's faces releases its hold: the tap that opened these
 // settings also held it, and a held die with new faces would never roll.
 // Recolouring a face, its number or its picture keeps a deliberate hold.
-export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOpen, onClose, onUpdate, onRemove, onClone, allDice }) => {
+export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOpen, onClose, onUpdate, onRemove, onClone, allDice, onNote, noteUp = false }) => {
   const [customInput, setCustomInput] = useState('');
   // What is typed in the faces box; null shows the die's count. Lets the box be cleared and retyped.
   const [facesDraft, setFacesDraft] = useState<string | null>(null);
@@ -68,12 +74,10 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
   /** Which face the next chosen picture goes on; 'new' adds a picture face */
   const pictureTarget = useRef<number | 'new'>('new');
   const [pictureError, setPictureError] = useState('');
-  /** After a list is added: what to say, and the faces to put back on Undo */
-  const [listNote, setListNote] = useState<{ text: string; before: string[]; after: string[]; canUndo: boolean } | null>(null);
   const images = useFaceImages();
-  /** After faces are moved: the order to put back on Undo. `from[k]` is where
+  /** After faces are moved: the order Undo puts back. `from[k]` is where
    *  the face now in place k stood before the first move. */
-  const [moveNote, setMoveNote] = useState<{ text: string; before: string[]; after: string[]; from: number[] } | null>(null);
+  const [moved, setMoved] = useState<{ before: string[]; after: string[]; from: number[] } | null>(null);
   /** A face being dragged by its grip: where it started and where it would land */
   const [drag, setDrag] = useState<{ from: number; over: number } | null>(null);
   const faceCardRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -107,16 +111,10 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
     setCustomInput('');
     if (faces.length > 1 || leftOut > 0) {
       const addedText = `Added ${added.length} face${added.length === 1 ? '' : 's'}`;
-      setListNote({
-        text: leftOut > 0
-          ? `${addedText}; ${leftOut} left out, a die holds ${MAX_CUSTOM_FACES}.`
-          : `${addedText}.`,
-        before,
-        after,
-        canUndo: added.length > 0,
-      });
-    } else {
-      setListNote(null);
+      onNote?.(
+        leftOut > 0 ? `${addedText}. ${leftOut} left out, a die holds ${MAX_CUSTOM_FACES}` : addedText,
+        added.length > 0 ? () => ({ customFaces: before }) : undefined,
+      );
     }
   };
 
@@ -127,26 +125,22 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
     onClose();
   };
 
-  const undoList = () => {
-    if (!listNote) return;
-    onUpdate(dice.id, { customFaces: listNote.before });
-    setListNote(null);
-  };
-
   /** Moves a face, with its color, picture and number, to a new place in the
    *  list (owner, 2026-11-05). Rolls don't change: the face showing on the die
    *  and the face being edited stay the same faces. */
-  const applyOrder = (newFaces: string[], from: number[]) => {
+  const reorder = (die: DiceData, newFaces: string[], from: number[]): Partial<DiceData> => {
     // where each old place went
     const to: number[] = [];
     from.forEach((old, k) => { to[old] = k; });
-    const follow = (i: number | undefined) => (i === undefined ? undefined : to[i] ?? i);
-    const updates: Partial<DiceData> = { customFaces: newFaces, currentFaceIndex: follow(dice.currentFaceIndex ?? 0) };
-    if (dice.targetFaceIndex !== undefined) updates.targetFaceIndex = follow(dice.targetFaceIndex);
-    onUpdate(dice.id, updates);
-    setSelectedFace(follow(activeFace) ?? 0);
-    if (editing !== null) setEditFace({ die: dice.id, index: follow(editing) ?? editing });
+    const follow = (i: number) => to[i] ?? i;
+    setSelectedFace(follow);
+    setEditFace(e => e && { ...e, index: follow(e.index) });
     setTextDraft(null);
+    return {
+      customFaces: newFaces,
+      currentFaceIndex: follow(die.currentFaceIndex ?? 0),
+      ...(die.targetFaceIndex !== undefined ? { targetFaceIndex: follow(die.targetFaceIndex) } : {}),
+    };
   };
 
   /** A face by its words, or its icon, so the note says which face moved */
@@ -160,27 +154,21 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
     const count = dice.customFaces.length;
     if (toIndex < 0 || toIndex >= count || toIndex === fromIndex) return;
     const order = dice.customFaces.map((_, i) => i);
-    const [moved] = order.splice(fromIndex, 1);
-    order.splice(toIndex, 0, moved);
+    order.splice(toIndex, 0, order.splice(fromIndex, 1)[0]);
     const newFaces = order.map(i => dice.customFaces[i]);
-    applyOrder(newFaces, order);
+    onUpdate(dice.id, reorder(dice, newFaces, order));
     // A run of moves undoes in one tap, back to the order before the first
-    const chained = moveNote && moveNote.after === dice.customFaces;
-    setMoveNote({
-      text: `${faceName(dice.customFaces[fromIndex], fromIndex)} moved to place ${toIndex + 1} of ${count}.`,
-      before: chained ? moveNote.before : dice.customFaces,
-      after: newFaces,
-      from: chained ? order.map(i => moveNote.from[i]) : order,
-    });
-  };
-
-  const undoMove = () => {
-    if (!moveNote) return;
+    const run = noteUp && moved?.after === dice.customFaces ? moved : null;
+    const before = run ? run.before : dice.customFaces;
+    const from = run ? order.map(i => run.from[i]) : order;
+    setMoved({ before, after: newFaces, from });
     // The inverse order: the face now in place k goes back to place from[k]
     const back: number[] = [];
-    moveNote.from.forEach((old, k) => { back[old] = k; });
-    applyOrder(moveNote.before, back);
-    setMoveNote(null);
+    from.forEach((old, k) => { back[old] = k; });
+    onNote?.(
+      `${faceName(dice.customFaces[fromIndex], fromIndex)} moved to place ${toIndex + 1} of ${count}`,
+      die => reorder(die, before, back),
+    );
   };
 
   /** The place nearest the pointer, among the face cards as laid out now */
@@ -219,7 +207,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
 
   // A pasted list keeps its lines: they show as commas, which + splits on.
   // Lines with commas or several words would not split back the same way, so
-  // they become faces straight away, with the usual note and Undo; so does a
+  // they become faces straight away, with the usual Undo bar; so does a
   // short list pasted next to a sentence already typed.
   const handleListPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     const pasted = e.clipboardData.getData('text');
@@ -374,7 +362,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
   );
 
   return (
-    <Modal isOpen={isOpen} onClose={finish} title="Die settings" header={tabsHeader}>
+    <Modal isOpen={isOpen} onClose={finish} title="Die settings" header={tabsHeader} notice="inside">
       <div className={styles.container} ref={containerRef}>
 
         {tab === 'settings' && (
@@ -565,13 +553,6 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
             })}
           </div>
 
-          {moveNote && moveNote.after === dice.customFaces && (
-            <p className={styles.listNote} role="status">
-              <span>{moveNote.text}</span>
-              <button type="button" className={styles.listUndo} onClick={undoMove}>Undo</button>
-            </p>
-          )}
-
           {/* Color, icons and text fold into three buttons, so a long list of faces
               keeps the room (owner, 2026-11-05). One opens at a time. */}
           <div className={styles.panelButtons}>
@@ -623,7 +604,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
               {editing !== null ? (
                 <div className={styles.editNote}>
                   <span className={styles.modeTitle}>Changing face {editing + 1}</span>
-                  <button type="button" className={styles.listUndo} onClick={() => setEditFace(null)}>Add a new face instead</button>
+                  <button type="button" className={styles.newFaceInstead} onClick={() => setEditFace(null)}>Add a new face instead</button>
                   <span className={styles.sublabel} style={{ margin: 0, flexBasis: '100%' }}>Tap an icon to put it on this face</span>
                 </div>
               ) : (
@@ -669,7 +650,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                 <>
                   <div className={styles.editNote}>
                     <span className={styles.modeTitle}>Changing face {editing + 1}</span>
-                    <button type="button" className={styles.listUndo} onClick={() => setEditFace(null)}>Add a new face instead</button>
+                    <button type="button" className={styles.newFaceInstead} onClick={() => setEditFace(null)}>Add a new face instead</button>
                     <span className={styles.sublabel} style={{ margin: 0, flexBasis: '100%' }}>Words on this face{editingParts.icon ? `, under the ${editingParts.icon.toLowerCase()}` : ''}. Changes save as you type</span>
                   </div>
                   <div className={styles.addFaceRow}>
@@ -715,15 +696,6 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
               </div>
               </>
               )}
-              {/* Any later edit to the faces retires the note, so Undo never wipes that edit */}
-              {listNote && listNote.after === dice.customFaces && (
-                <p className={styles.listNote} role="status">
-                  <span>{listNote.text}</span>
-                  {listNote.canUndo && (
-                    <button type="button" className={styles.listUndo} onClick={undoList}>Undo</button>
-                  )}
-                </p>
-              )}
             </div>
           )}
 
@@ -743,6 +715,8 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
         </div>)}
 
         {/* Footer Actions */}
+        <div className={styles.footer}>
+        <DialogNotice />
         <div className={styles.footerActions}>
           <button 
             className={`md-button md-button-surface ${styles.footerBtnRemove}`}
@@ -762,6 +736,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
           >
             <Check size={20} strokeWidth={2.5} /> Done
           </button>
+        </div>
         </div>
 
       </div>

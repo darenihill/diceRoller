@@ -49,30 +49,27 @@ describe('the Undo bar never covers an open dialog\'s buttons', () => {
     { id: 'a', numberValue: 1, faces: 3, customFaces: ['Mia', 'Leo', 'Ava'], color: '#E9EAEC', name: '', held: false },
   ] } });
 
-  it('removing a face puts the bar at the screen\'s bottom edge, under the dialog', () => {
+  it('removing a face puts the bar inside the dialog, above Done (Daren, 2026-12-21)', () => {
     localStorage.setItem('diceConfigs', faces());
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /^Settings for/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Remove face 2' }));
     const bar = screen.getByTestId('undo-bar');
     expect(bar).toHaveTextContent('Removed face Leo');
-    expect(bar.className).toMatch(/toastBelowDialog/);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toContainElement(bar);
+    const done = within(dialog).getByRole('button', { name: 'Done' });
+    expect(bar.compareDocumentPosition(done) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Done is still there to tap, and the face stays removed
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByTestId('undo-bar').className).not.toMatch(/toastBelowDialog/);
+    expect(screen.getByTestId('undo-bar').className).not.toMatch(/dialogToast/);
   });
 
   it('with no dialog open the bar stays just above the buttons', () => {
     render(<App />);
     fireEvent.click(screen.getAllByRole('button', { name: /^Remove d6/ })[0]);
-    expect(screen.getByTestId('undo-bar').className).not.toMatch(/toastBelowDialog/);
-  });
-
-  it('the bottom-edge place sits below a dialog of 80% screen height', () => {
-    const css = readFileSync('src/App.module.css', 'utf8');
-    expect(css).toMatch(/\.toastBelowDialog\s*\{\s*bottom:\s*calc\(12px/);
-    expect(readFileSync('src/components/Modal.module.css', 'utf8')).toMatch(/max-height:\s*80vh/);
+    expect(screen.getByTestId('undo-bar').className).not.toMatch(/dialogToast/);
   });
 });
 

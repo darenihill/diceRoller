@@ -39,6 +39,9 @@ import { InstallModal } from './components/modals/InstallModal';
 import { useInstallApp } from './hooks/useInstallApp';
 import { useUndo, dieLabel, UNDO_WINDOW_MS } from './hooks/useUndo';
 import { UndoBar } from './components/UndoBar';
+import { DialogNoticeContext } from './components/dialogNoticeContext';
+import { RecentlyDeletedModal } from './components/modals/RecentlyDeletedModal';
+import { addDeleted, removeDeleted, returnDeleted, keepLeftRolls, dropExpired, useDeleted, deletedName, rollsLabel, mergeRolls, type DeletedItem } from './utils/recentlyDeleted';
 import { spokenTotal } from './utils/totalMath';
 import { ShareModal } from './components/modals/ShareModal';
 import { TableView } from './components/TableView';
@@ -53,8 +56,14 @@ import { SAVED } from './utils/savedValues';
 import { arrangeDice, lowToHigh } from './utils/sortDice';
 import { buildBackup, restoreBackup } from './utils/backup';
 
+/** How long something just brought back stays lit (.just-back in index.css) */
+const JUST_BACK_MS = 1600;
+
 /** The themes the app ships; anything else in storage falls back to dark. */
 const THEMES = ['theme-dark', 'theme-light', 'theme-felt', 'theme-midnight'];
+
+/** The Undo for a list of faces added to a die, or its faces moved */
+const facesKind = (id: string) => `faces:${id}`;
 
 function App() {
   // A phone on the game table stays awake between turns
@@ -67,12 +76,33 @@ function App() {
     addDice, removeDice, updateDice, toggleHold, releaseAll,
     clearAllDice, rollDice, clearHistory, restoreHistory, toast, showToast, insertDiceAt, restoreDice, gameNameRef
   } = useDiceState();
-  const { offer: undoOffer, offerUndo, runUndo: takeBack, dismiss: dismissUndo, pause: pauseUndo, resume: resumeUndo, paused: undoPaused } = useUndo();
+  const { offer: undoOffer, offerUndo, runUndo: takeBack, dismiss: dismissUndo, pause: pauseUndo, resume: resumeUndo, paused: undoPaused, elapsed: undoElapsed } = useUndo();
   // Undo says what came back ("d20 is back"), as the standard asks
   const runUndo = () => {
     const back = takeBack();
     if (back) showToast(back);
   };
+
+  // What Undo or Restore brought back lights up for a moment (standard 2):
+  // dice by their id, games by their name
+  const [justBack, setJustBack] = useState<string[]>([]);
+  const justBackTimer = useRef<number | undefined>(undefined);
+  const lightUp = useCallback((what: string[]) => {
+    window.clearTimeout(justBackTimer.current);
+    setJustBack(what);
+    justBackTimer.current = window.setTimeout(() => setJustBack([]), JUST_BACK_MS);
+  }, []);
+  useEffect(() => () => window.clearTimeout(justBackTimer.current), []);
+  const bringBackDice = useCallback((list: DiceData[]) => {
+    restoreDice(list);
+    lightUp(list.map(d => d.id));
+  }, [restoreDice, lightUp]);
+
+  // Recently deleted: rows whose Undo is still up wait for the bar to go, so
+  // only one way back shows at a time
+  const deleted = useDeleted();
+  const deletedShown = deleted.filter(item => !undoOffer?.deletedIds?.includes(item.id));
+  useEffect(() => dropExpired(), []);
 
   // Storage full: a save was refused, so say so and offer a backup
   const [storageFull, setStorageFull] = useState(false);
@@ -160,6 +190,8 @@ function App() {
   const [rolledSignature, setRolledSignature] = useState<string | null>(null);
   const latestDiceRef = useRef<DiceData[]>([]);
   useEffect(() => { latestDiceRef.current = diceList; }, [diceList]);
+  const latestHistoryRef = useRef<RollHistoryItem[]>([]);
+  useEffect(() => { latestHistoryRef.current = rollHistory; }, [rollHistory]);
   // Pictures no face names any more are let go from the device: when the app
   // starts, and whenever an Undo bar or a die's settings close with neither
   // left up, so nothing an Undo could still put back is lost (owner, 2026-11-10)
@@ -233,7 +265,7 @@ function App() {
   }, []);
 
   // Modals state
-  const [modalOpen, setModalOpen] = useState<'help' | 'history' | 'sets' | 'customize' | 'about' | 'install' | null>(null);
+  const [modalOpen, setModalOpen] = useState<'help' | 'history' | 'sets' | 'customize' | 'about' | 'install' | 'deleted' | null>(null);
   const { installed, install } = useInstallApp();
 
   // Install app: the browser's own install box, or the how-to where there is none
@@ -318,7 +350,7 @@ function App() {
         const mine = autosaved ? sanitizeDiceList(autosaved.config) : [];
         setDiceList(shared);
         if (mine.length > 0 && diceSignature(mine) !== diceSignature(shared)) {
-          offerUndo('Opened shared dice', () => restoreDice(mine), { big: true });
+          offerUndo('Opened shared dice', () => bringBackDice(mine), { big: true });
         }
         return;
       }
@@ -337,7 +369,7 @@ function App() {
       // RPG Mode as it was, back (app standards 1 and 2, review 2026-11-06)
       if (mine.length > 0 && diceSignature(mine) !== diceSignature(landing.dice)) {
         offerUndo(`Opened ${landing.name ?? 'these dice'}`, () => {
-          restoreDice(mine);
+          bringBackDice(mine);
           // Back to the mode from before the page, even if it was changed since
           if (rpgModeRef.current !== before) toggleRpgMode();
         }, { big: true });
@@ -356,7 +388,7 @@ function App() {
           const last = autosaved ? sanitizeDiceList(autosaved.config) : [];
           setDiceList(parsed);
           if (last.length > 0 && diceSignature(last) !== diceSignature(parsed)) {
-            offerUndo('Opened your default dice', () => restoreDice(last), { big: true });
+            offerUndo('Opened your default dice', () => bringBackDice(last), { big: true });
           }
           return;
         }
@@ -424,12 +456,12 @@ function App() {
       setDiceList(shared);
       setLoadedSet(name ? { name, signature: diceSignature(shared) } : null);
       if (mine.length > 0 && diceSignature(mine) !== diceSignature(shared)) {
-        offerUndo('Opened shared dice', () => restoreDice(mine), { big: true });
+        offerUndo('Opened shared dice', () => bringBackDice(mine), { big: true });
       }
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, [offerUndo, restoreDice, setDiceList, showToast]);
+  }, [offerUndo, bringBackDice, setDiceList, showToast]);
 
   // Save autosave when the page is hidden or unloading. `pagehide` and
   // `visibilitychange` fire reliably on mobile where `beforeunload` often doesn't.
@@ -609,7 +641,7 @@ function App() {
     }
     // Say which set just loaded; Undo puts back the dice that were out
     const changed = before.length > 0 && diceSignature(before) !== diceSignature(loaded);
-    if (changed) offerUndo(setName ? `Loaded ${setName}` : 'Loaded dice', () => restoreDice(before), { big: true });
+    if (changed) offerUndo(setName ? `Loaded ${setName}` : 'Loaded dice', () => bringBackDice(before), { big: true });
     else if (setName) showToast(`Loaded ${setName}`);
     setModalOpen(null);
     setMenuOpen(false);
@@ -635,7 +667,7 @@ function App() {
     setDiceList(loaded);
     setLoadedSet(roll.game ? { name: roll.game, signature: diceSignature(loaded) } : null);
     // As loading a game: Undo only when different dice were out
-    if (before.length > 0 && diceSignature(before) !== diceSignature(loaded)) offerUndo('Loaded dice from History', () => restoreDice(before), { big: true });
+    if (before.length > 0 && diceSignature(before) !== diceSignature(loaded)) offerUndo('Loaded dice from History', () => bringBackDice(before), { big: true });
     else showToast('Loaded dice from History');
   };
 
@@ -657,7 +689,7 @@ function App() {
     }, { back: previous === null ? 'No default dice again' : 'Old default dice are back' });
   };
 
-  // Clear All needs no confirm: Undo brings every die back for five seconds
+  // Clear all needs no confirm: Undo brings every die back, then Recently deleted keeps them
   const handleDeleteAll = () => {
     setMenuOpen(false);
     if (diceList.length === 0) return;
@@ -673,7 +705,8 @@ function App() {
     } catch (e) {
       console.error(e);
     }
-    offerUndo(`Cleared ${removed.length} ${removed.length === 1 ? 'die' : 'dice'}`, () => restoreDice(removed), { big: removed.length > 1 });
+    const row = addDeleted({ kind: 'dice', dice: removed });
+    offerUndo(`Cleared ${removed.length} ${removed.length === 1 ? 'die' : 'dice'}`, () => { removeDeleted(row); bringBackDice(removed); }, { big: removed.length > 1, deletedIds: [row] });
   };
 
   const handleRemoveDie = (id: string) => {
@@ -684,7 +717,7 @@ function App() {
     // Its buttons go with it, and don't come back if it is undone
     if (revealedDiceId === id) setRevealedDiceId(null);
     // A second die removed while the bar is up joins the same Undo
-    offerUndo(`Removed ${dieLabel(die)}`, () => insertDiceAt(die, index), {
+    offerUndo(`Removed ${dieLabel(die)}`, () => { insertDiceAt(die, index); lightUp([die.id]); }, {
       kind: 'die', many: n => ({ message: `Removed ${n} dice`, back: `${n} dice are back` }),
     });
   };
@@ -696,14 +729,62 @@ function App() {
     if (!deleteConfig(name)) return;
     // Undo puts it back in its place; deleting another while the bar is up
     // (a double tap slides the next game's bin under the finger) joins the same Undo
-    if (saved) offerUndo(`Deleted ${name}`, () => restoreConfig(saved, at), {
+    if (!saved) return;
+    const row = addDeleted({ kind: 'game', name, config: saved.config, place: at });
+    offerUndo(`Deleted ${name}`, () => {
+      // Storage refused it: the row stays, so the game isn't lost, and the
+      // storage message says why
+      const back = restoreConfig(saved, at);
+      if (back === null) return null;
+      removeDeleted(row);
+      lightUp([back]);
+      // A new game took the name since, so this one came back under the next
+      if (back !== name) return `Back as ${back}`;
+    }, {
+      deletedIds: [row],
       kind: 'game', many: n => ({ message: `Deleted ${n} games`, back: `${n} games are back` }),
     });
+  };
+
+  /** Restore in Recently deleted: puts the row's things back where they were */
+  const handleRestoreDeleted = (item: DeletedItem) => {
+    // The newest action has the bar, so its message isn't hidden behind an older Undo
+    dismissUndo();
+    if (item.kind === 'game') {
+      const back = restoreConfig({ name: item.name, config: item.config }, item.place);
+      // Storage refused it: the storage message is up and the row stays
+      if (back === null) return;
+      removeDeleted(item.id);
+      lightUp([back]);
+      showToast(back === item.name ? `${back} is back` : `Back as ${back}`);
+    } else if (item.kind === 'rolls') {
+      const { rolls, left } = mergeRolls(rollHistory, item.rolls);
+      const count = rolls.length - rollHistory.length;
+      restoreHistory(rolls);
+      // What History has no room for stays here, so nothing is lost
+      keepLeftRolls(item.id, left);
+      const back = `${rollsLabel(count, item.game)} ${count === 1 ? 'is' : 'are'} back`;
+      showToast(left.length === 0 ? back
+        : count === 0 ? 'History is full. Clear it first, then restore these'
+        : `${back}. History is full, so ${left.length} stay${left.length === 1 ? 's' : ''} here`);
+    } else {
+      // The dice go back out in place of the ones there now, with Undo, as loading a game does
+      const before = diceList;
+      const { dice } = item;
+      bringBackDice(dice);
+      removeDeleted(item.id);
+      setModalOpen(null);
+      if (before.length > 0) offerUndo(`Put back ${deletedName(item)}`, () => { bringBackDice(before); returnDeleted(item); }, { back: 'Your dice are back' });
+      else showToast(`${dice.length} ${dice.length === 1 ? 'die is' : 'dice are'} back`);
+    }
   };
 
   // The faces count, a template or a face's X can drop custom faces; Undo puts them back
   const handleUpdateDie = (id: string, updates: Partial<DiceData>) => {
     const die = diceList.find(d => d.id === id);
+    // Faces changed again: the Undo for the last list or move would wipe this
+    // change, so it goes
+    if (updates.customFaces && undoOffer?.kind === facesKind(id)) dismissUndo();
     if (die && updates.customFaces) {
       // Same number of faces: a face was edited in place (its words or icon), not lost
       const sameCount = updates.customFaces.length === die.customFaces.length;
@@ -730,11 +811,46 @@ function App() {
     updateDice(id, updates);
   };
 
+  // A list of faces added, or faces moved: the same bar as every other Undo
+  const handleFacesNote = (id: string, text: string, revert?: (die: DiceData) => Partial<DiceData>) => {
+    if (!revert) { showToast(text); return; }
+    offerUndo(text, () => {
+      const die = latestDiceRef.current.find(d => d.id === id);
+      if (!die) return;
+      const next = revert(die);
+      // A roll since may show a face that goes now: the die shows its first instead
+      const count = next.customFaces?.length ?? 0;
+      const shown = (i: number | undefined) => (i !== undefined && i >= count ? 0 : i);
+      // Back to plain numbers: a face worth 0 or 50 isn't one of them
+      const plain = (v: number) => (count > 0 ? v : Math.min(Math.max(v, 1), die.faces));
+      updateDice(id, {
+        ...next,
+        currentFaceIndex: shown(next.currentFaceIndex ?? die.currentFaceIndex),
+        targetFaceIndex: shown(next.targetFaceIndex ?? die.targetFaceIndex),
+        numberValue: plain(die.numberValue),
+        ...(die.targetValue !== undefined ? { targetValue: plain(die.targetValue) } : {}),
+      });
+    }, { kind: facesKind(id), back: 'Faces are as they were' });
+  };
+
+  /** Undo of a clear. Rolls made or restored since stay; cleared ones History
+      has no room for wait on in Recently deleted */
+  const undoClear = (row: string, before: RollHistoryItem[], after: RollHistoryItem[]) => {
+    const now = latestHistoryRef.current;
+    const untouched = now === after || now.length === 0;
+    const { rolls, left } = untouched ? { rolls: before, left: [] } : mergeRolls(now, before);
+    restoreHistory(rolls);
+    keepLeftRolls(row, left);
+  };
+
   const handleClearHistory = () => {
     const before = rollHistory;
     if (before.length === 0) return;
     clearHistory();
-    offerUndo(`Cleared ${before.length} ${before.length === 1 ? 'roll' : 'rolls'}`, () => restoreHistory(before), { big: before.length > 1 });
+    const row = addDeleted({ kind: 'rolls', rolls: before });
+    offerUndo(`Cleared ${rollsLabel(before.length)}`, () => {
+      undoClear(row, before, []);
+    }, { big: before.length > 1, deletedIds: [row] });
   };
 
   // Clears one game's rolls and keeps the rest (owner, 2026-11-05)
@@ -744,7 +860,10 @@ function App() {
     const removed = before.length - kept.length;
     if (removed === 0) return;
     restoreHistory(kept);
-    offerUndo(`Cleared ${removed} ${label} ${removed === 1 ? 'roll' : 'rolls'}`, () => restoreHistory(before), { big: removed > 1 });
+    const row = addDeleted({ kind: 'rolls', rolls: before.filter(item => gameKeyOf(item) === key), game: label });
+    offerUndo(`Cleared ${rollsLabel(removed, label)}`, () => {
+      undoClear(row, before, kept);
+    }, { big: removed > 1, deletedIds: [row] });
   };
 
   const handleShare = () => {
@@ -899,7 +1018,7 @@ function App() {
     rollFeedback();
     if (before.dice.length > 0) {
       offerUndo(`Rolled ${roll.text}`, () => {
-        restoreDice(before.dice);
+        bringBackDice(before.dice);
         setModifier(before.modifier);
         setRollAdvantage(before.advantage);
       });
@@ -928,7 +1047,7 @@ function App() {
     trackEvent('dice_added', { typed: true, diceCount: dice.length });
     if (before.dice.length > 0) {
       offerUndo(`Put out ${roll.text}`, () => {
-        restoreDice(before.dice);
+        bringBackDice(before.dice);
         setModifier(before.modifier);
         setRollAdvantage(before.advantage);
       });
@@ -1067,9 +1186,10 @@ function App() {
   // Every dialog, sheet or menu counts, not only the named modals: Dice
   // settings, Save and the share fallback have their own open state.
   const overlayOpen = modalOpen !== null || menuOpen || savePromptOpen || editingDiceId !== null || shareFallbackUrl !== null;
-  // Where the bottom bar sits: under an open dialog, else just above the buttons
+  // With a dialog open the bar sits inside it, else just above the buttons
   const dialogOpen = modalOpen !== null || savePromptOpen || editingDiceId !== null || shareFallbackUrl !== null;
-  const toastPlace = dialogOpen ? styles.toastBelowDialog : chipRow ? styles.toastAboveRpgBar : '';
+  const toastPlace = dialogOpen ? styles.dialogToast : `${styles.toast} ${chipRow ? styles.toastAboveRpgBar : ''}`;
+  const openDeleted = () => { dropExpired(); setModalOpen('deleted'); };
   // The Robber note shows only when nothing else wants the spot: the storage
   // warning, Undo, a message like "🎯 Target hit: 7" and the new-version bar
   // all come first, and it waits while a menu or dialog is open
@@ -1140,7 +1260,54 @@ function App() {
     }
   };
 
+  // The one bar for Undo and messages. With a dialog open it shows inside it,
+  // above its buttons (Daren, 2026-12-21; DialogNotice). With the menu (or the
+  // Add menu) open, no message sits on its tiles: "Saved" covered half of
+  // Clear all. Each waits and shows when the menu closes, if it is still up
+  // (fix, 2026-11-10)
+  const notice = menuOpen || addMenuOpen ? null : storageFull ? (
+    <div className={`${styles.undoToast} ${styles.storageToast} ${toastPlace}`} role="alert">
+      <span>Storage is full, so your last change wasn't saved.</span>
+      <button className={styles.undoButton} onClick={() => { setStorageFull(false); handleExportData(); }}>Export backup</button>
+      <button className={styles.undoButton} onClick={() => setStorageFull(false)} aria-label="Close storage message" style={{ minWidth: 44 }}>✕</button>
+    </div>
+  ) : undoOffer ? (
+    <UndoBar
+      offer={undoOffer}
+      windowMs={UNDO_WINDOW_MS}
+      paused={undoPaused}
+      onUndo={runUndo}
+      onDismiss={dismissUndo}
+      onPause={pauseUndo}
+      onResume={resumeUndo}
+      elapsed={undoElapsed}
+      className={toastPlace}
+    />
+  ) : toast ? (
+    // role="status" so a screen reader hears "Saved" and the rest, as it does the Undo offer
+    <div className={toastPlace} role="status">
+      {toast}
+    </div>
+  ) : newVersion.ready && !dialogOpen ? (
+    // An app left open hears about a new version; Refresh loads it (owner's pick,
+    // 2026-11-03). It has no hurry, so it waits for an open dialog to close
+    <div className={`${styles.undoToast} ${toastPlace}`} role="status" data-testid="new-version-bar">
+      <span style={{ flexShrink: 0 }}>New version</span>
+      <button className={styles.undoButton} onClick={() => window.location.reload()}>Refresh</button>
+      <button className={styles.undoButton} onClick={newVersion.later} aria-label="Later" title="Later" style={{ minWidth: 44 }}>✕</button>
+    </div>
+  ) : sevenNoteShown && sevenNote && (
+    // The Robber note waits behind everything above and shows once they
+    // go, until the next roll. A screen reader hears it with the total,
+    // below, so this copy has no role of its own
+    <div ref={sevenNoteRef} className={`${styles.sevenNote} ${toastPlace}`} data-testid="seven-note">
+      <span className={styles.sevenNoteTitle}>{sevenNote.title}</span>
+      <span>{sevenNote.text}</span>
+    </div>
+  );
+
   return (
+    <DialogNoticeContext.Provider value={dialogOpen ? notice : null}>
     <div className={styles.app} style={{ paddingBottom: '120px' }}>
       {/* The UI is all dice and icons, so the document had no heading at all —
           a screen reader landed on an unnamed page, and a crawler found nothing
@@ -1246,6 +1413,7 @@ function App() {
             rpgMode={rpgMode}
             compactActions={compactDieActions}
             takeGlide={takeGlide}
+            justBack={justBack.includes(dice.id)}
           />
         ))}
       </div>
@@ -1362,6 +1530,7 @@ function App() {
         modifier={modifier}
         rollAdvantage={rollAdvantage}
         onReuse={handleReuseRoll}
+        onOpenDeleted={deletedShown.some(item => item.kind === 'rolls') ? openDeleted : undefined}
       />
 
       <SetsModal 
@@ -1372,6 +1541,15 @@ function App() {
         onDeleteConfig={handleDeleteSave}
         onExportBackup={handleExportData}
         onImportBackup={handleImportData}
+        onOpenDeleted={deletedShown.length > 0 ? openDeleted : undefined}
+        lit={justBack}
+      />
+
+      <RecentlyDeletedModal
+        isOpen={modalOpen === 'deleted'}
+        onClose={() => setModalOpen(null)}
+        items={deletedShown}
+        onRestore={handleRestoreDeleted}
       />
 
       <CustomizeModal 
@@ -1420,52 +1598,7 @@ function App() {
         onClose={() => setShareFallbackUrl(null)}
       />
 
-      {/* Toast Notification. With a dialog open the bar sits at the screen's
-          bottom edge, under the dialog: above the Roll buttons it covered the
-          dialog's own Done, so a tap on Done after removing a face pressed
-          Undo instead (review 2026-11-10) */}
-      {/* With the menu (or the Add menu) open, no message sits on its tiles:
-          "Saved" covered half of Clear all. Each waits and shows when the
-          menu closes, if it is still up, as the Undo bar already did (fix,
-          2026-11-10) */}
-      {menuOpen || addMenuOpen ? null : storageFull ? (
-        <div className={`${styles.toast} ${styles.undoToast} ${styles.storageToast} ${toastPlace}`} role="alert">
-          <span>Storage is full, so your last change wasn't saved.</span>
-          <button className={styles.undoButton} onClick={() => { setStorageFull(false); handleExportData(); }}>Export backup</button>
-          <button className={styles.undoButton} onClick={() => setStorageFull(false)} aria-label="Close storage message" style={{ minWidth: 44 }}>✕</button>
-        </div>
-      ) : undoOffer ? (
-        <UndoBar
-          offer={undoOffer}
-          windowMs={UNDO_WINDOW_MS}
-          paused={undoPaused}
-          onUndo={runUndo}
-          onDismiss={dismissUndo}
-          onPause={pauseUndo}
-          onResume={resumeUndo}
-          className={`${styles.toast} ${toastPlace}`}
-        />
-      ) : toast ? (
-        // role="status" so a screen reader hears "Saved" and the rest, as it does the Undo offer
-        <div className={`${styles.toast} ${toastPlace}`} role="status">
-          {toast}
-        </div>
-      ) : newVersion.ready ? (
-        // An app left open hears about a new version; Refresh loads it (owner's pick, 2026-11-03)
-        <div className={`${styles.toast} ${styles.undoToast} ${toastPlace}`} role="status" data-testid="new-version-bar">
-          <span style={{ flexShrink: 0 }}>New version</span>
-          <button className={styles.undoButton} onClick={() => window.location.reload()}>Refresh</button>
-          <button className={styles.undoButton} onClick={newVersion.later} aria-label="Later" title="Later" style={{ minWidth: 44 }}>✕</button>
-        </div>
-      ) : sevenNoteShown && sevenNote && (
-        // The Robber note waits behind everything above and shows once they
-        // go, until the next roll. A screen reader hears it with the total,
-        // below, so this copy has no role of its own
-        <div ref={sevenNoteRef} className={`${styles.toast} ${styles.sevenNote} ${toastPlace}`} data-testid="seven-note">
-          <span className={styles.sevenNoteTitle}>{sevenNote.title}</span>
-          <span>{sevenNote.text}</span>
-        </div>
-      )}
+      {!dialogOpen && notice}
 
       {/* Screen-reader announcement of roll results */}
       <div aria-live="polite" className={styles.srOnly}>
@@ -1484,9 +1617,12 @@ function App() {
           onRemove={handleRemoveDie}
           onClone={handleAddDice}
           allDice={diceList}
+          onNote={(text, revert) => handleFacesNote(editingDie.id, text, revert)}
+          noteUp={undoOffer?.kind === facesKind(editingDie.id)}
         />
       )}
     </div>
+    </DialogNoticeContext.Provider>
   );
 }
 

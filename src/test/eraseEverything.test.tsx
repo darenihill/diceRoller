@@ -48,16 +48,17 @@ afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); localStorage.clear()
 describe('The question counts what goes', () => {
   it('says the owner\'s sentence', () => {
     fill();
-    expect(countSaved()).toEqual({ games: 3, rolls: 120, pictures: 4, stats: true });
+    expect(countSaved()).toEqual({ games: 3, rolls: 120, pictures: 4, stats: true, deleted: 0 });
     expect(eraseQuestion(countSaved())).toBe("Erase 3 games, 120 rolls, 4 pictures and your stats? This can't be undone.");
   });
 
   it('says one as one and leaves out what is zero', () => {
-    expect(eraseQuestion({ games: 1, rolls: 1, pictures: 1, stats: false })).toBe("Erase 1 game, 1 roll and 1 picture? This can't be undone.");
-    expect(eraseQuestion({ games: 0, rolls: 2, pictures: 0, stats: true })).toBe("Erase 2 rolls and your stats? This can't be undone.");
-    expect(eraseQuestion({ games: 0, rolls: 0, pictures: 0, stats: true })).toBe("Erase your stats? This can't be undone.");
-    expect(eraseQuestion({ games: 0, rolls: 0, pictures: 0, stats: false })).toBe("Erase everything saved on this phone? This can't be undone.");
-    expect(eraseQuestion({ games: 1200, rolls: 0, pictures: 0, stats: false })).toBe("Erase 1,200 games? This can't be undone.");
+    expect(eraseQuestion({ games: 1, rolls: 1, pictures: 1, stats: false, deleted: 0 })).toBe("Erase 1 game, 1 roll and 1 picture? This can't be undone.");
+    expect(eraseQuestion({ games: 0, rolls: 2, pictures: 0, stats: true, deleted: 0 })).toBe("Erase 2 rolls and your stats? This can't be undone.");
+    expect(eraseQuestion({ games: 0, rolls: 0, pictures: 0, stats: true, deleted: 0 })).toBe("Erase your stats? This can't be undone.");
+    expect(eraseQuestion({ games: 0, rolls: 0, pictures: 0, stats: false, deleted: 0 })).toBe("Erase everything saved on this phone? This can't be undone.");
+    expect(eraseQuestion({ games: 1, rolls: 0, pictures: 0, stats: true, deleted: 2 })).toBe("Erase 1 game, 2 recently deleted items and your stats? This can't be undone.");
+    expect(eraseQuestion({ games: 1200, rolls: 0, pictures: 0, stats: false, deleted: 0 })).toBe("Erase 1,200 games? This can't be undone.");
   });
 
   it('a damaged value counts as nothing rather than breaking the panel', () => {
@@ -126,7 +127,7 @@ describe('Erase all', () => {
     expect(document.cookie).not.toMatch(/_ga=/);
     // The app opens like a first visit
     expect(isFirstVisit()).toBe(true);
-    expect(countSaved()).toEqual({ games: 0, rolls: 0, pictures: 0, stats: false });
+    expect(countSaved()).toEqual({ games: 0, rolls: 0, pictures: 0, stats: false, deleted: 0 });
   });
 
   it('metrics never set stays unset', () => {
@@ -170,7 +171,7 @@ describe('Words and Help', () => {
   it('Help has one line about it', () => {
     render(<HelpModal isOpen onClose={() => {}} />);
     const lines = screen.getAllByRole('listitem').map(li => li.textContent ?? '').filter(t => /Erase everything/.test(t));
-    expect(lines).toEqual(['Erase everything: At the bottom of History\'s Stats tab. It asks first, then takes your games, History, pictures, stats and settings off this phone.']);
+    expect(lines).toEqual(['Erase everything: At the bottom of History\'s Stats tab. It asks first, then takes your games, History, pictures, stats, settings and Recently deleted off this phone.']);
   });
 });
 

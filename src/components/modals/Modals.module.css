@@ -409,3 +409,57 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* Recently deleted: a name and where it was, with Restore at the end */
+.deletedList {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.deletedRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--shape-medium);
+  background-color: var(--md-sys-color-surface-variant);
+}
+
+.deletedRow > button {
+  flex-shrink: 0;
+  min-height: 48px;
+}
+
+.deletedText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.deletedName {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* The way to Recently deleted, from History */
+.deletedLink {
+  align-self: center;
+}
+
+.emptyHistory {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 0;
+  text-align: center;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.emptyHistory > p {
+  margin: 0;
+}

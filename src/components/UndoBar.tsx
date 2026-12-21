@@ -27,15 +27,30 @@ interface UndoBarProps {
   onDismiss: () => void;
   onPause: () => void;
   onResume: () => void;
+  /** How much of the time had gone when the bar opened here, so it carries on after moving */
+  elapsed?: () => number;
   className?: string;
 }
+
+/** The countdown line. Its place in the time is set once, as it first draws */
+const RingLine: React.FC<{ d: string; windowMs: number; paused: boolean; elapsed?: () => number }> = ({ d, windowMs, paused, elapsed }) => {
+  const [gone] = React.useState(() => elapsed?.() ?? 0);
+  return (
+    <path
+      className={styles.ringLine}
+      d={d}
+      pathLength={1}
+      style={{ animationDuration: `${windowMs}ms`, animationDelay: `${-gone}ms`, animationPlayState: paused ? 'paused' : 'running' }}
+    />
+  );
+};
 
 /**
  * The one Undo bar (app standards, standard 2): what happened, a filled Undo
  * pill whose countdown line runs clockwise round its inside from the top and
  * drains away, then ×. A sideways swipe dismisses it too.
  */
-export const UndoBar: React.FC<UndoBarProps> = ({ offer, windowMs, paused, onUndo, onDismiss, onPause, onResume, className }) => {
+export const UndoBar: React.FC<UndoBarProps> = ({ offer, windowMs, paused, onUndo, onDismiss, onPause, onResume, elapsed, className }) => {
   // One unbroken line drawn as a path that starts and ends at the top middle,
   // like a clock hand. A rectangle's line starts at a corner and had to be
   // shifted round, which left a hairline seam on some screens (owner,
@@ -82,6 +97,11 @@ export const UndoBar: React.FC<UndoBarProps> = ({ offer, windowMs, paused, onUnd
     if (swallow) return;
     act();
   };
+  // A bar that goes while held (its dialog closes under a finger or the
+  // keyboard's focus) never hears it was let go, so its clock starts again here
+  const letGo = React.useRef(onResume);
+  React.useEffect(() => { letGo.current = onResume; });
+  React.useEffect(() => () => letGo.current(), []);
   // A sideways swipe dismisses the bar, like × (owner, 2026-11-10), and works
   // as Sitter's does: the bar follows the finger and fades; past
   // SWIPE_DISMISS_PX, or on a quick flick, it slides off the screen and goes;
@@ -157,13 +177,7 @@ export const UndoBar: React.FC<UndoBarProps> = ({ offer, windowMs, paused, onUnd
     <span className={styles.message}>{offer.message}</span>
     <button type="button" className={styles.undo} onClick={unlessEarly(onUndo)}>
       <svg className={styles.ring} aria-hidden="true" ref={svgRef}>
-        <path
-          key={offer.key}
-          className={styles.ringLine}
-          d={line}
-          pathLength={1}
-          style={{ animationDuration: `${windowMs}ms`, animationPlayState: paused ? 'paused' : 'running' }}
-        />
+        <RingLine key={offer.key} d={line} windowMs={windowMs} paused={paused} elapsed={elapsed} />
       </svg>
       <Undo2 size={18} strokeWidth={2.5} aria-hidden="true" />
       Undo

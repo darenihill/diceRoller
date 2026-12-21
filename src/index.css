@@ -396,3 +396,20 @@ body > .landing-article {
     border: 2px solid ButtonText;
   }
 }
+
+/* What Undo or Restore just brought back lights up for a moment (app
+   standard 2). With reduce motion on, the ring shows and goes without fading */
+.just-back {
+  outline: 3px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+  animation: justBack 1.6s ease-in forwards;
+}
+
+@keyframes justBack {
+  60% { outline-color: var(--md-sys-color-primary); }
+  to { outline-color: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .just-back { animation: none; }
+}

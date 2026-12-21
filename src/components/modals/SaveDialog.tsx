@@ -1,5 +1,6 @@
 import React from 'react';
 import { Modal } from '../Modal';
+import { DialogNotice } from '../DialogNotice';
 import modalStyles from './Modals.module.css';
 
 interface SaveDialogProps {
@@ -35,7 +36,7 @@ export const SaveDialog: React.FC<SaveDialogProps> = ({
   const taken = trimmed !== '' && existingNames.includes(trimmed);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Save game">
+    <Modal isOpen={isOpen} onClose={onClose} title="Save game" notice="inside">
       <div className={modalStyles.formGroup}>
         <label className={modalStyles.formLabel} htmlFor="save-game-name">Name for this game</label>
         <input 
@@ -66,6 +67,8 @@ export const SaveDialog: React.FC<SaveDialogProps> = ({
             You already have a save called “{trimmed}”.
           </p>
         )}
+        {/* Not beside the Keep both or Replace it question */}
+        {!taken && <DialogNotice />}
         <div className={modalStyles.buttonRow}>
           <button className="md-button md-button-surface" onClick={onClose}>Cancel</button>
           {taken ? (

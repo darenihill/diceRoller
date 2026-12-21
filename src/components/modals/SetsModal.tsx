@@ -2,7 +2,7 @@ import React from 'react';
 import { Modal } from '../Modal';
 import { dicePresets } from '../../utils/presets';
 import type { DiceData, DiceConfig } from '../../types';
-import { Trash2, FileDown, FileUp } from 'lucide-react';
+import { Trash2, FileDown, FileUp, ArchiveRestore } from 'lucide-react';
 import styles from '../../App.module.css';
 import modalStyles from './Modals.module.css';
 
@@ -14,6 +14,10 @@ interface SetsModalProps {
   onDeleteConfig: (name: string) => void;
   onExportBackup: () => void;
   onImportBackup: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  /** Opens Recently deleted; left out while nothing waits there */
+  onOpenDeleted?: () => void;
+  /** The names of games that just came back, lit up for a moment */
+  lit?: string[];
 }
 
 export const SetsModal: React.FC<SetsModalProps> = ({
@@ -24,6 +28,8 @@ export const SetsModal: React.FC<SetsModalProps> = ({
   onDeleteConfig,
   onExportBackup,
   onImportBackup,
+  onOpenDeleted,
+  lit = [],
 }) => {
   const userSaves = Object.values(savedConfigs).filter(c => c.name !== 'systemAutosave');
 
@@ -36,7 +42,7 @@ export const SetsModal: React.FC<SetsModalProps> = ({
             <h3 className={modalStyles.sectionHeaderFirst}>Your games</h3>
             <div className={styles.setsGrid}>
               {userSaves.map((config) => (
-                <div key={config.name} className={`md-card ${styles.setCard} ${styles.saveCard}`}>
+                <div key={config.name} className={`md-card ${styles.setCard} ${styles.saveCard} ${lit.includes(config.name) ? 'just-back' : ''}`}>
                   <button className={styles.saveCardBtn} onClick={() => onLoadSet(config.config, config.name)}>
                     {config.name}
                   </button>
@@ -76,6 +82,12 @@ export const SetsModal: React.FC<SetsModalProps> = ({
             style={{ display: 'none' }} 
           />
         </div>
+        {onOpenDeleted && (
+          <button className={`md-card ${styles.setCard} ${styles.deletedCard} ${modalStyles.iconCard}`} onClick={onOpenDeleted}>
+            <ArchiveRestore size={20} aria-hidden="true" />
+            <span>Recently deleted</span>
+          </button>
+        )}
       </div>
     </Modal>
   );

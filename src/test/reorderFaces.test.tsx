@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { FacesHarness } from './facesHarness';
 import { DiceSettingsModal } from '../components/DiceSettingsModal';
 import type { DiceData } from '../types';
 
@@ -24,20 +25,8 @@ const start: DiceData = {
 };
 
 let latest: DiceData = start;
-const Harness: React.FC = () => {
-  const [die, setDie] = useState<DiceData>(start);
-  return (
-    <DiceSettingsModal
-      dice={die}
-      allDice={[die]}
-      isOpen
-      onClose={() => {}}
-      onUpdate={(_id, u) => setDie(d => { latest = { ...d, ...u }; return latest; })}
-      onRemove={() => {}}
-      onClone={() => {}}
-    />
-  );
-};
+const keep = (die: DiceData) => { latest = die; };
+const Harness = () => <FacesHarness start={start} onChange={keep} />;
 
 const faceNames = () => screen.getAllByRole('button', { name: /^Face \d+:/ }).map(b => b.getAttribute('aria-label'));
 
@@ -58,7 +47,7 @@ describe('reordering custom faces', () => {
     expect(latest.held).toBe(true);
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Move face 2,/ }));
     expect(faceNames()[1]).toBe('Face 2: YES');
-    expect(screen.getByRole('status')).toHaveTextContent('"YES" moved to place 2 of 3.');
+    expect(screen.getByRole('status')).toHaveTextContent('"YES" moved to place 2 of 3');
     // the ends stop the face
     fireEvent.keyDown(screen.getByRole('button', { name: /^Move face 1,/ }), { key: 'ArrowUp' });
     expect(latest.customFaces).toEqual(['NO', 'YES:bg:#ff0000', 'MAYBE']);

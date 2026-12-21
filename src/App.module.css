@@ -178,6 +178,14 @@
   padding: 8px 8px 8px 16px;
 }
 
+/* Recently deleted, across the foot of Games */
+.deletedCard {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
 .saveCardBtn {
   background: none;
   border: none;
@@ -218,7 +226,7 @@
   border-radius: var(--shape-large);
   font-size: 14px;
   font-weight: 600;
-  z-index: 1001; /* above Dice settings, so its Undo can be tapped */
+  z-index: 1001; /* above a dialog still sliding away */
   box-shadow: var(--elevation-3, 0 4px 12px rgba(0,0,0,0.3));
   animation: slideUp 0.3s cubic-bezier(0.2, 0, 0, 1);
   pointer-events: none;
@@ -230,11 +238,22 @@
   bottom: calc(162px + env(safe-area-inset-bottom, 0px));
 }
 
-/* A dialog is open: the bar goes to the screen's bottom edge, below the dialog
-   (at most 80% of the screen tall, centred), so it never covers the dialog's
-   Done, Copy or Remove (review 2026-11-10) */
-.toastBelowDialog {
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+/* A dialog is open: the bar and messages sit inside it, above its buttons,
+   the full width of its content (Daren, 2026-12-21) */
+.dialogToast {
+  background-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: var(--elevation-3, 0 4px 12px rgba(0,0,0,0.3));
+  animation: toastFadeIn 0.2s ease-out;
+}
+
+/* The words take the room, so Undo and × sit at the end */
+.dialogToast > span:first-child {
+  flex: 1;
 }
 
 /* On a phone the menu button sits above the lock on the left, so the bar
@@ -256,11 +275,13 @@
     max-width: none;
     width: auto;
   }
-  /* A dialog is a bottom sheet here (owner, 2026-11-10), so the bar goes to
-     the clear strip above it, never over its Done or Remove */
-  .toast.toastBelowDialog {
-    top: calc(12px + env(safe-area-inset-top, 0px));
-    bottom: auto;
+}
+
+/* On the narrowest phones Undo and × left no room for the words, so the bar
+   takes the full width: it sits above the buttons, not beside them */
+@media (max-width: 359px) {
+  .toast.toast {
+    max-width: calc(100vw - 32px);
   }
 }
 
@@ -312,6 +333,10 @@
 .storageToast {
   white-space: normal;
   width: calc(100vw - 32px);
+}
+
+.dialogToast.storageToast {
+  width: auto;
 }
 
 .storageToast > span {
