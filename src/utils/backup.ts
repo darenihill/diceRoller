@@ -79,7 +79,10 @@ export function restoreBackup(input: unknown): RestoreResult {
       .map(([name, entry]) => [name, { ...entry, config: sanitizeDiceList(entry.config) }]));
     keep(SAVED.games, JSON.stringify({ ...readJson<Record<string, unknown>>(SAVED.games, {}), ...configs }));
   }
-  if (data.defaultSet) keep(SAVED.defaultSet, JSON.stringify(sanitizeDiceList(data.defaultSet)));
+  // A backup from a device with no default dice carries an empty list: it
+  // leaves this device's default as it is (code review 2026-12-05)
+  const defaultSet = sanitizeDiceList(data.defaultSet);
+  if (defaultSet.length > 0) keep(SAVED.defaultSet, JSON.stringify(defaultSet));
   if (Array.isArray(data.rollHistory)) keep(SAVED.rollHistory, JSON.stringify(data.rollHistory.slice(0, MAX_HISTORY_LENGTH)));
   if (typeof data.theme === 'string' && data.theme) keep(SAVED.theme, data.theme);
   if (data.soundEnabled !== undefined) keep(SAVED.sound, String(data.soundEnabled === true));
