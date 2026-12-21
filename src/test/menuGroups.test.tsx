@@ -56,6 +56,8 @@ describe('the menu holds four tiles in each group', () => {
     expect(screen.getByRole('button', { name: 'Sound' })).toHaveAttribute('aria-pressed', 'true');
     expect(localStorage.getItem('soundEnabled')).toBe('true');
     fireEvent.click(screen.getByText('Customize'));
-    expect(screen.queryByText('Sound effects')).toBeNull();
+    const dialog = screen.getByRole('dialog', { name: 'Customize' });
+    expect(within(dialog).getByRole('button', { name: 'Shake to roll' })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: /sound/i })).toBeNull();
   });
 });
