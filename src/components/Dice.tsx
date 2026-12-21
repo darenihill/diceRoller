@@ -37,13 +37,15 @@ interface DiceProps {
   compactActions?: boolean;
   /** Asked once when the die appears: where the + button was, if it was just tapped */
   takeGlide?: (id: string) => GlideOrigin | null;
+  /** Undo or Restore just brought this die back: it lights up for a moment */
+  justBack?: boolean;
 }
 
 /** The centre of the + button a new die glides out of, and when it was tapped */
 export interface GlideOrigin { x: number; y: number; at: number; claimedBy?: string }
 
 const DiceComponent: React.FC<DiceProps> = ({ 
-  dice, isRolling, isRevealed, onReveal, onToggleHold, onRemove, onOpenSettings, onClone, onRollOne, rollingAlone, rpgMode, compactActions, takeGlide 
+  dice, isRolling, isRevealed, onReveal, onToggleHold, onRemove, onOpenSettings, onClone, onRollOne, rollingAlone, rpgMode, compactActions, takeGlide, justBack
 }) => {
   const diceRef = useRef<HTMLDivElement>(null);
 
@@ -249,7 +251,7 @@ const DiceComponent: React.FC<DiceProps> = ({
   return (
     <motion.div
       ref={diceRef}
-      className={`${styles.dice} ${shapeClass ? styles.shaped : ''} ${rollingNow && !calm ? 'dice-shake' : ''} ${isRevealed ? styles.revealed : ''} ${compactActions && isRevealed ? styles.outlined : ''} ${dice.held ? styles.held : ''} ${extraClass}`}
+      className={`${styles.dice} ${shapeClass ? styles.shaped : ''} ${rollingNow && !calm ? 'dice-shake' : ''} ${justBack ? 'just-back' : ''} ${isRevealed ? styles.revealed : ''} ${compactActions && isRevealed ? styles.outlined : ''} ${dice.held ? styles.held : ''} ${extraClass}`}
       data-dice-id={dice.id}
       // A group, not a button: a button's inner buttons are hidden from screen
       // readers, so settings, copy, roll-one and remove couldn't be reached.

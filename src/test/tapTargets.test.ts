@@ -61,7 +61,7 @@ describe('other dialog controls are 48px', () => {
     ['Custom Faces face tile', dieSettings, '.faceTile', 'min-height'],
     ['Custom Faces face tile width', dieSettings, '.faceTile', 'min-width'],
     ['Custom Faces Color / Icons / Text', dieSettings, '.panelBtn', 'min-height'],
-    ['Custom Faces Undo', dieSettings, '.listUndo', 'min-height'],
+    ['Add a new face instead', dieSettings, '.newFaceInstead', 'min-height'],
     ['Die color "same as" button', colorPicker, '.same', 'min-height'],
   ];
   for (const [what, source, selector, prop] of tall) {

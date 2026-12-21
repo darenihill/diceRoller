@@ -198,11 +198,6 @@ describe('On a phone every dialog is a bottom sheet', () => {
     expect(css).toMatch(/padding-bottom: var\(--keyboard, 0px\)/);
     expect(css).toMatch(/max-height: calc\(100dvh - 72px - var\(--keyboard, 0px\)\)/);
   });
-
-  it('keeps the Undo bar off the sheet: it moves to the clear strip at the top', () => {
-    const css = readFileSync('src/App.module.css', 'utf8');
-    expect(css).toMatch(/\.toast\.toastBelowDialog \{\s*top: calc\(12px \+ env\(safe-area-inset-top, 0px\)\);\s*bottom: auto;/);
-  });
 });
 
 describe('On a computer dialogs stay boxes in the middle', () => {

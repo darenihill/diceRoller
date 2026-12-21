@@ -1,30 +1,17 @@
+import React from 'react';
 import { describe, it, expect } from 'vitest';
-import React, { useState, useEffect } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { DiceSettingsModal } from '../components/DiceSettingsModal';
+import { FacesHarness } from './facesHarness';
 import { splitFaceList, pastedListForBox, listFitsBox } from '../utils/faceList';
 import type { DiceData } from '../types';
 
 const seen: { dice: DiceData | null } = { dice: null };
 const latest = { get customFaces() { return seen.dice!.customFaces; } };
 
-function Harness({ faces = [] as string[] }) {
-  const [dice, setDice] = useState<DiceData>({
-    id: 'd1', numberValue: 1, faces: 6, customFaces: faces, color: '#E9EAEC', held: false,
-  });
-  useEffect(() => { seen.dice = dice; }, [dice]);
-  return (
-    <DiceSettingsModal
-      dice={dice}
-      isOpen
-      onClose={() => {}}
-      onUpdate={(_, updates) => setDice(d => ({ ...d, ...updates }))}
-      onRemove={() => {}}
-      onClone={() => {}}
-      allDice={[dice]}
-    />
-  );
-}
+const keep = (dice: DiceData) => { seen.dice = dice; };
+const Harness = ({ faces = [] as string[] }) => (
+  <FacesHarness start={{ id: 'd1', numberValue: 1, faces: 6, customFaces: faces, color: '#E9EAEC', held: false }} onChange={keep} />
+);
 
 // Text is one of three folded buttons on Custom faces; open it when it is shut
 const box = () => {
@@ -68,7 +55,7 @@ describe('Add custom text takes a list', () => {
     expect(box().value).toBe('Anna, Ben, Cleo, Dev, Eli, Fay');
     add();
     expect(latest.customFaces).toEqual(['Anna', 'Ben', 'Cleo', 'Dev', 'Eli', 'Fay']);
-    expect(screen.getByRole('status')).toHaveTextContent('Added 6 faces.');
+    expect(screen.getByRole('status')).toHaveTextContent('Added 6 faces');
   });
 
   it('a comma list on one line becomes one face per name', () => {
@@ -105,7 +92,7 @@ describe('Add custom text takes a list', () => {
     add();
     expect(latest.customFaces).toHaveLength(100);
     expect(latest.customFaces.slice(-2)).toEqual(['X', 'Y']);
-    expect(screen.getByRole('status')).toHaveTextContent('Added 2 faces; 2 left out, a die holds 100.');
+    expect(screen.getByRole('status')).toHaveTextContent('Added 2 faces. 2 left out, a die holds 100');
   });
 
   it('a typed sentence with commas becomes one face', () => {
@@ -122,7 +109,7 @@ describe('Add custom text takes a list', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Custom Faces' }));
     paste('Tell a story, then pass\nSing a song');
     expect(latest.customFaces).toEqual(['Old', 'Tell a story, then pass', 'Sing a song']);
-    expect(screen.getByRole('status')).toHaveTextContent('Added 2 faces.');
+    expect(screen.getByRole('status')).toHaveTextContent('Added 2 faces');
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(latest.customFaces).toEqual(['Old']);
   });

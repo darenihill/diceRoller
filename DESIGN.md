@@ -49,7 +49,9 @@ bright gold on dark themes and deep gold on light; glows and borders keep
 | Card / tile | `.md-card` | card |
 | Card with icon over label | `.md-card` + `Modals.module.css` `.iconCard` | card |
 | Dialog | `components/Modal.tsx` (title, close, Esc, focus trap) | dialog |
-| Feedback | the app toast (`showToast`) | snackbar |
+| Feedback | the app toast (`showToast`); with a dialog open it shows inside the dialog, above its buttons (`DialogNotice`) | snackbar |
+| Undo | `components/UndoBar.tsx`, one at a time: 7 seconds, touching it pauses the count and letting go carries on. Something that asks first never offers Undo as well | snackbar with action |
+| Get it back later | `utils/recentlyDeleted.ts` and Recently deleted, opened from Games and History; 30 days, at most 50 rows | list |
 
 ## 6. States
 
@@ -75,6 +77,7 @@ these words; `src/test/oneName.test.tsx` checks the main ones.
 | Frequency (how often each total came up) | Luck Meter, chart |
 | clear (empty a list) | delete all, wipe |
 | delete (a saved game) | remove |
+| Recently deleted (deleted games, cleared rolls and dice, kept 30 days), with Restore | trash, bin, archive |
 | remove (one die, face or picture) | delete, clear |
 | erase (everything on this phone: Erase everything, Erase all; owner, 2026-11-10) | wipe, reset, delete all |
 | default dice | startup dice, usual dice |

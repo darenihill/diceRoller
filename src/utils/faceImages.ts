@@ -1,5 +1,5 @@
 import { SAVED } from './savedValues';
-import { readItem } from './safeStorage';
+import { readItem, withRoom } from './safeStorage';
 import { useSyncExternalStore } from 'react';
 import { generateId } from './diceUtils';
 
@@ -148,10 +148,13 @@ export function usedFaceImages(extra: { customFaces: string[] }[] = []): FaceIma
 export function addFaceImage(dataUrl: string, onScreen: { customFaces: string[] }[] = []): string | null {
   if (!sanitizeFaceImages({ x: dataUrl }).x) return null;
   dropEndedHolds();
-  const kept = usedFaceImages(onScreen);
-  if (Object.keys(kept).length >= MAX_FACE_IMAGES) return null;
   const id = generateId();
-  return write({ ...kept, [id]: dataUrl }) ? id : null;
+  // Pictures only Recently deleted still names give way to a new one
+  const added = withRoom(() => {
+    const kept = usedFaceImages(onScreen);
+    return Object.keys(kept).length < MAX_FACE_IMAGES && write({ ...kept, [id]: dataUrl });
+  });
+  return added ? id : null;
 }
 
 /**

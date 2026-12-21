@@ -49,7 +49,7 @@
 /* On a phone every dialog is a bottom sheet (owner, 2026-11-10, Build
    "sheet"): full width from the bottom edge, top corners round, a grab bar
    on top, the same look as the die buttons' sheet. The top 72px stay clear,
-   so tapping above it closes it and the Undo bar has room there. */
+   so tapping above it closes it. */
 @media (max-width: 468px) {
   .overlay {
     align-items: flex-end;
@@ -94,4 +94,15 @@
 
 @media (prefers-reduced-motion: reduce) {
   .modal.sheet { transition: none; }
+}
+
+/* The Undo bar or a message, inside the dialog above its buttons */
+.notice {
+  flex-shrink: 0;
+  padding: 8px 16px 16px;
+}
+
+/* Where a dialog places it above its own buttons, the dialog has the room round it */
+.content .notice {
+  padding: 0 0 8px;
 }

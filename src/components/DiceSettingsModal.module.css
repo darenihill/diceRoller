@@ -215,10 +215,16 @@
      pinned Done row (56px tall) */
   position: sticky;
   bottom: 56px;
+  transition: bottom 0.2s ease-out;
   z-index: 5;
   background-color: var(--md-sys-color-surface);
   border-radius: var(--shape-medium);
   box-shadow: var(--elevation-2);
+}
+
+/* The Undo bar above Done (56px and its gap) moves the row up with it */
+:has(> .footer [data-dialog-notice]) .faceColourRow {
+  bottom: 120px;
 }
 
 /* Before a face is tapped the colour row sits in the list, so the faces show first */
@@ -368,9 +374,7 @@
 }
 
 /* Footer Actions */
-.footerActions {
-  display: flex;
-  gap: 8px;
+.footer {
   margin-top: 8px;
   /* Done stays on screen while the faces scroll (standard 20.2) */
   /* The dialog's 24px padding would leave a strip of faces showing under it */
@@ -381,6 +385,11 @@
   padding: 8px 0 32px;
   margin-bottom: -24px;
   background-color: var(--md-sys-color-surface);
+}
+
+.footerActions {
+  display: flex;
+  gap: 8px;
 }
 
 .footerBtnRemove,
@@ -447,17 +456,8 @@
   margin: 0;
 }
 
-/* "Added 6 faces. Undo" after a list goes in */
-.listNote {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 12px;
-  font-size: 0.8125rem;
-  color: var(--md-sys-color-on-surface);
-}
-
-.listUndo {
+/* "Add a new face instead", under the face being edited */
+.newFaceInstead {
   min-height: 48px;
   padding: 0 12px;
   border: none;

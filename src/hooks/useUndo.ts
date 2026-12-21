@@ -8,7 +8,7 @@ export interface UndoOffer {
   undo: () => void;
   /** What to say once it is back, e.g. "d20 is back" */
   back: string;
-  /** A big change (clearing many, loading a set): no ×, it keeps the full time */
+  /** A big change (clearing many, loading a set) */
   big: boolean;
   /** Changes with each new offer, so the countdown restarts */
   key: number;
@@ -16,6 +16,8 @@ export interface UndoOffer {
   kind?: string;
   /** How many things this Undo brings back (1 when left out) */
   count?: number;
+  /** Rows in Recently deleted this Undo can still take back; they show once the bar has gone */
+  deletedIds?: string[];
 }
 
 export interface UndoOptions {
@@ -29,6 +31,7 @@ export interface UndoOptions {
   kind?: string;
   /** The message and the "is back" line for several of this kind */
   many?: (n: number) => { message: string; back: string };
+  deletedIds?: string[];
 }
 
 /** "Removed d20" → "d20 is back", "Cleared 4 rolls" → "4 rolls are back" */
@@ -55,7 +58,11 @@ export function useUndo(windowMs = UNDO_WINDOW_MS) {
     current.current = next;
     setOfferState(next);
   }, []);
+  // Kept in a ref too, so a pause and a resume in the same moment (the bar
+  // leaves a closing dialog while the menu opens) each see the other
+  const pausedNow = useRef(false);
   const [paused, setPaused] = useState(false);
+  const hold = useCallback((on: boolean) => { pausedNow.current = on; setPaused(on); }, []);
   const timer = useRef<number | undefined>(undefined);
   const endsAt = useRef(0);
   const left = useRef(windowMs);
@@ -64,8 +71,8 @@ export function useUndo(windowMs = UNDO_WINDOW_MS) {
   const dismiss = useCallback(() => {
     window.clearTimeout(timer.current);
     setOffer(null);
-    setPaused(false);
-  }, [setOffer]);
+    hold(false);
+  }, [setOffer, hold]);
 
   const offerUndo = useCallback((message: string, undo: () => void, options: UndoOptions = {}) => {
     window.clearTimeout(timer.current);
@@ -76,30 +83,36 @@ export function useUndo(windowMs = UNDO_WINDOW_MS) {
       const count = (prev.count ?? 1) + 1;
       const earlier = prev.undo;
       const { message: joined, back } = options.many(count);
-      setOffer({ message: joined, undo: () => { undo(); earlier(); }, back, big: true, key: seq.current, kind: options.kind, count });
+      setOffer({ message: joined, undo: () => { undo(); earlier(); }, back, big: true, key: seq.current, kind: options.kind, count, deletedIds: [...(prev.deletedIds ?? []), ...(options.deletedIds ?? [])] });
     } else {
-      setOffer({ message, undo, back: options.back ?? backMessage(message), big: !!options.big, key: seq.current, kind: options.kind, count: 1 });
+      setOffer({ message, undo, back: options.back ?? backMessage(message), big: !!options.big, key: seq.current, kind: options.kind, count: 1, deletedIds: options.deletedIds });
     }
-    setPaused(false);
+    hold(false);
     left.current = windowMs;
     endsAt.current = Date.now() + windowMs;
     timer.current = window.setTimeout(() => setOffer(null), windowMs);
-  }, [windowMs, setOffer]);
+  }, [windowMs, setOffer, hold]);
 
   /** Touching the bar stops the clock; letting go starts it again */
   const pause = useCallback(() => {
-    if (!offer || paused) return;
+    if (!current.current || pausedNow.current) return;
     window.clearTimeout(timer.current);
     left.current = Math.max(0, endsAt.current - Date.now());
-    setPaused(true);
-  }, [offer, paused]);
+    hold(true);
+  }, [hold]);
 
   const resume = useCallback(() => {
-    if (!offer || !paused) return;
+    if (!current.current || !pausedNow.current) return;
     endsAt.current = Date.now() + left.current;
     timer.current = window.setTimeout(() => setOffer(null), left.current);
-    setPaused(false);
-  }, [offer, paused, setOffer]);
+    hold(false);
+  }, [setOffer, hold]);
+
+  /** How much of the time has gone, so a bar that moves into or out of a dialog carries on */
+  const elapsed = useCallback(
+    () => windowMs - (pausedNow.current ? left.current : Math.max(0, endsAt.current - Date.now())),
+    [windowMs],
+  );
 
   /** Runs the undo and returns what to say ("d20 is back"), or null */
   const runUndo = useCallback((): string | null => {
@@ -111,7 +124,7 @@ export function useUndo(windowMs = UNDO_WINDOW_MS) {
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  return { offer, offerUndo, runUndo, dismiss, pause, resume, paused };
+  return { offer, offerUndo, runUndo, dismiss, pause, resume, paused, elapsed };
 }
 
 /** Short name for a die in messages: its own name, else d6, d20 and so on. */

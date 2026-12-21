@@ -1,5 +1,6 @@
 import React from 'react';
 import { Modal } from '../Modal';
+import { DialogNotice } from '../DialogNotice';
 import modalStyles from './Modals.module.css';
 import appStyles from '../../App.module.css';
 
@@ -30,7 +31,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ url, onClose }) => {
   };
 
   return (
-    <Modal isOpen={!!url} onClose={handleClose} title="Share link">
+    <Modal isOpen={!!url} onClose={handleClose} title="Share link" notice="inside">
       <div className={modalStyles.formGroup}>
         {/* Heard, not shown: the dialog's title already says it (owner's trim pass, 2026-11-24) */}
         <label className={appStyles.srOnly} htmlFor="share-link-url">Share with this link</label>
@@ -43,6 +44,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ url, onClose }) => {
           className={`${modalStyles.formInput} ${modalStyles.formInputReadOnly}`}
           onClick={(e) => (e.target as HTMLInputElement).select()}
         />
+        <DialogNotice />
         <div className={modalStyles.buttonRow}>
           <button className="md-button md-button-surface" onClick={handleClose}>Done</button>
           <button className="md-button md-button-filled" onClick={handleCopy} aria-live="polite">

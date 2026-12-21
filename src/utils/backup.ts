@@ -7,7 +7,8 @@
 import { sanitizeDiceList, sanitizeDiceScale } from './diceUtils';
 import { usedFaceImages, importFaceImages } from './faceImages';
 import { MAX_HISTORY_LENGTH } from './constants';
-import { readItem, saveItem, removeItem } from './safeStorage';
+import { readItem, saveItem, saveQuietly, removeItem } from './safeStorage';
+import { RECENTLY_DELETED_KEY } from './recentlyDeleted';
 import { SAVED } from './savedValues';
 import { BUZZ_KEY, BUZZ_SHOWN_KEY } from './buzz';
 import { loadSavedRolls, sanitizeSavedRolls, withSavedRoll, SAVED_ROLLS_KEY } from './savedRolls';
@@ -106,6 +107,9 @@ export function restoreBackup(input: unknown): RestoreResult {
   // Typed rolls saved as buttons join this device's own
   if (Array.isArray(data.savedRolls)) keep(SAVED_ROLLS_KEY, JSON.stringify(sanitizeSavedRolls(data.savedRolls).reduce(withSavedRoll, loadSavedRolls())));
 
+  // Recently deleted gives way when storage is full; a backup that still
+  // doesn't fit puts it back too
+  const deleted = readItem(RECENTLY_DELETED_KEY);
   const before = writes.map(([key]) => [key, readItem(key)] as const);
   for (let i = 0; i < writes.length; i++) {
     if (saveItem(writes[i][0], writes[i][1])) continue;
@@ -113,6 +117,7 @@ export function restoreBackup(input: unknown): RestoreResult {
       if (old === null) removeItem(key);
       else saveItem(key, old);
     }
+    if (deleted !== null) saveQuietly(RECENTLY_DELETED_KEY, deleted);
     return 'full';
   }
   // Pictures on faces; older backups have none

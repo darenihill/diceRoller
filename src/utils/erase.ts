@@ -7,6 +7,7 @@
  */
 import { readItem } from './safeStorage';
 import { SAVED } from './savedValues';
+import { readDeleted } from './recentlyDeleted';
 import { clearGoogleCookies, setGoogleDisabled } from './analytics';
 import { getFaceImages, releaseFaceImageHolds, resetFaceImageCache } from './faceImages';
 
@@ -15,6 +16,8 @@ export interface SavedCounts {
   rolls: number;
   pictures: number;
   stats: boolean;
+  /** Rows still waiting in Recently deleted */
+  deleted: number;
 }
 
 const countOf = (key: string, read: (v: unknown) => number): number => {
@@ -33,6 +36,7 @@ export function countSaved(): SavedCounts {
     rolls: countOf(SAVED.rollHistory, v => (Array.isArray(v) ? v.length : 0)),
     pictures: Object.keys(getFaceImages()).length,
     stats: readItem(SAVED.usageStats) !== null,
+    deleted: readDeleted().length,
   };
 }
 
@@ -44,6 +48,7 @@ export function eraseQuestion(c: SavedCounts): string {
     c.games > 0 ? counted(c.games, 'game', 'games') : null,
     c.rolls > 0 ? counted(c.rolls, 'roll', 'rolls') : null,
     c.pictures > 0 ? counted(c.pictures, 'picture', 'pictures') : null,
+    c.deleted > 0 ? counted(c.deleted, 'recently deleted item', 'recently deleted items') : null,
     c.stats ? 'your stats' : null,
   ].filter((p): p is string => p !== null);
   const what = parts.length === 0 ? 'everything saved on this phone'
