@@ -189,7 +189,7 @@ describe('Recently deleted', () => {
   it('a damaged list shows nothing rather than breaking', () => {
     localStorage.setItem(RECENTLY_DELETED_KEY, '{oops');
     expect(readDeleted()).toEqual([]);
-    localStorage.setItem(RECENTLY_DELETED_KEY, JSON.stringify([null, { id: 'a', at: 1, kind: 'game' }, { id: 'b', at: 1, kind: 'rolls', rolls: [] }]));
+    localStorage.setItem(RECENTLY_DELETED_KEY, JSON.stringify([null, { id: 'a', at: 1, kind: 'game' }, { id: 'b', at: 1, kind: 'rolls', rolls: [roll('r')] }]));
     expect(readDeleted().map(i => i.id)).toEqual(['b']);
   });
 
@@ -199,7 +199,7 @@ describe('Recently deleted', () => {
   });
 
   it('merges rolls by time, each once, and says how long ago', () => {
-    expect(mergeRolls([roll('d', 4), roll('b', 2)], [roll('c', 3), roll('b', 2), roll('a')]).map(r => r.id)).toEqual(['d', 'c', 'b', 'a']);
+    expect(mergeRolls([roll('d', 4), roll('b', 2)], [roll('c', 3), roll('b', 2), roll('a')]).rolls.map(r => r.id)).toEqual(['d', 'c', 'b', 'a']);
     expect(timeAgo(0, 59_000)).toBe('Just now');
     expect(timeAgo(0, 60_000)).toBe('1 minute ago');
     expect(timeAgo(0, 2 * 60 * 60_000)).toBe('2 hours ago');
@@ -207,7 +207,122 @@ describe('Recently deleted', () => {
   });
 });
 
+describe('nothing is lost on the way back', () => {
+  const rolls = (n: number, prefix: string, at: number) => Array.from({ length: n }, (_, i) => roll(`${prefix}${i}`, at - i));
+  const seed = (cleared: number, since: number) => {
+    localStorage.setItem('rollHistory', JSON.stringify(rolls(since, 'new', 20_000)));
+    addDeleted({ kind: 'rolls', rolls: rolls(cleared, 'old', 10_000) });
+    render(<App />);
+    openHistory();
+    openDeleted();
+  };
+  const history = () => JSON.parse(localStorage.getItem('rollHistory')!) as RollHistoryItem[];
+
+  it('rolls History has no room for stay in the list, and it says so', () => {
+    seed(150, 120);
+    fireEvent.click(screen.getByRole('button', { name: 'Restore 150 rolls' }));
+    expect(history()).toHaveLength(200);
+    expect(screen.getByText('80 rolls are back. History is full, so 70 stay here')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Restore 70 rolls' })).toBeInTheDocument();
+    const all = new Set([...history(), ...(readDeleted()[0] as { rolls: RollHistoryItem[] }).rolls].map(r => r.id));
+    expect(all.size).toBe(270);
+  });
+
+  it('a full History keeps the row whole', () => {
+    seed(150, 200);
+    fireEvent.click(screen.getByRole('button', { name: 'Restore 150 rolls' }));
+    expect(screen.getByText('History is full. Clear it first, then restore these')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Restore 150 rolls' })).toBeInTheDocument();
+  });
+
+  it('Undo after a new game took the name says what it came back as', () => {
+    localStorage.setItem('diceConfigs', JSON.stringify(games('Friday')));
+    render(<App />);
+    openGames();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Friday' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const box = screen.getByRole('textbox', { name: 'Name for this game' });
+    fireEvent.change(box, { target: { value: 'Friday' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(saved()).toContain('Friday (2)');
+    expect(screen.queryByText('Friday is back')).toBeNull();
+  });
+
+  it('the Undo bar steps aside while Save asks Keep both or Replace it', () => {
+    localStorage.setItem('diceConfigs', JSON.stringify(games('Friday', 'Beta')));
+    render(<App />);
+    openGames();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Beta' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByTestId('undo-bar')).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name for this game' }), { target: { value: 'Friday' } });
+    expect(screen.queryByTestId('undo-bar')).toBeNull();
+  });
+
+  it('damaged rows are left out instead of blanking the app', () => {
+    const at = Date.now();
+    localStorage.setItem(RECENTLY_DELETED_KEY, JSON.stringify([
+      null, { id: 'a', at, kind: 'dice', dice: [] }, { id: 'b', at, kind: 'dice', dice: [null] },
+      { id: 'c', at, kind: 'rolls', rolls: [null, 3] }, { id: 'd', at, kind: 'game', name: 'Friday', config: [{ faces: 'x', customFaces: 4 }] },
+    ]));
+    render(<App />);
+    openGames();
+    openDeleted();
+    expect(screen.getByRole('button', { name: 'Restore Friday' })).toBeInTheDocument();
+    expect(readDeleted().map(r => r.id)).toEqual(['b', 'd']);
+  });
+
+  it('cleared dice go before a deleted game when the list is long', () => {
+    addDeleted({ kind: 'game', name: 'Friday', config: [die('x')], place: 0 });
+    for (let i = 0; i < MAX_DELETED + 5; i++) addDeleted({ kind: 'dice', dice: [die(`d${i}`)] });
+    expect(readDeleted()).toHaveLength(MAX_DELETED);
+    expect(readDeleted().at(-1)).toMatchObject({ kind: 'game', name: 'Friday' });
+  });
+
+  it('Undo keeps a die showing a face when the faces it showed go', () => {
+    localStorage.setItem('defaultDiceSet', JSON.stringify([{ ...die('one'), customFaces: ['YES'] }]));
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation(a => { (a as Uint32Array).fill(0xf0000000); return a; });
+    render(<App />);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Settings for/ })[0]);
+    fireEvent.click(screen.getByRole('tab', { name: 'Custom Faces' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Text' }));
+    fireEvent.change(screen.getByPlaceholderText('New face text'), { target: { value: 'NO, MAYBE, LATER' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add face' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
+    act(() => { vi.advanceTimersByTime(3000); });
+    expect(screen.queryByText('YES')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.getAllByText('YES').length).toBeGreaterThan(0);
+  });
+
+  it('Undo of a cleared History keeps a roll made since', () => {
+    localStorage.setItem('rollHistory', JSON.stringify([roll('a', 5), roll('b', 4)]));
+    render(<App />);
+    openHistory();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear History' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
+    act(() => { vi.advanceTimersByTime(3000); });
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(history()).toHaveLength(3);
+  });
+});
+
 describe('storage is full', () => {
+  it('a row too big to keep leaves the others in place', () => {
+    limit(3000);
+    addDeleted({ kind: 'game', name: 'Friday', config: [die('x')], place: 0 });
+    addDeleted({ kind: 'rolls', rolls: Array.from({ length: 200 }, (_, i) => roll(`r${i}`)) });
+    expect(readDeleted()).toMatchObject([{ name: 'Friday' }]);
+  });
+
+
   /** A browser that holds only `room` characters in all */
   const limit = (room: number) => {
     const real = Storage.prototype.setItem;
@@ -222,13 +337,13 @@ describe('storage is full', () => {
   it('the oldest rows give way to a new save', () => {
     const refused = vi.fn();
     const stop = onSaveRefused(refused);
-    addDeleted({ kind: 'dice', dice: [die('old')] });
-    addDeleted({ kind: 'dice', dice: [die('new')] });
+    addDeleted({ kind: 'dice', dice: [die('a', 4)] });
+    addDeleted({ kind: 'dice', dice: [die('b', 8)] });
     const now = localStorage.getItem(RECENTLY_DELETED_KEY)!.length + RECENTLY_DELETED_KEY.length;
     limit(now + 20);
     expect(saveItem('game', 'x'.repeat(60))).toBe(true);
     expect(refused).not.toHaveBeenCalled();
-    expect(readDeleted().map(i => i.kind === 'dice' && i.dice[0].id)).toEqual(['new']);
+    expect(readDeleted().map(i => i.kind === 'dice' && i.dice[0].faces)).toEqual([8]);
     stop();
   });
 

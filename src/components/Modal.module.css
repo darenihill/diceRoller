@@ -106,3 +106,8 @@
 .content .notice {
   padding: 0 0 8px;
 }
+
+/* Takes focus only when the button that had it is gone, so it needs no ring */
+.modal:focus {
+  outline: none;
+}

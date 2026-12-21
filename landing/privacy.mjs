@@ -10,7 +10,7 @@ export const privacyPage = {
   sections: [
     {
       heading: 'Stays on this phone',
-      body: 'Your dice, games, History and pictures. Nothing you type, name or photograph is ever sent. Erase everything, at the bottom of Usage stats, takes it all off this phone.',
+      body: 'Your dice, games, History and pictures. Nothing you type, name or photograph is ever sent. What you delete or clear waits in Recently deleted on this phone for up to 30 days. Erase everything, at the bottom of History\'s Stats tab, takes it all off this phone.',
     },
     {
       heading: 'Goes to Google while Page metrics is on',

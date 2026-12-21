@@ -67,7 +67,8 @@ export const SaveDialog: React.FC<SaveDialogProps> = ({
             You already have a save called “{trimmed}”.
           </p>
         )}
-        <DialogNotice />
+        {/* Not beside the Keep both or Replace it question */}
+        {!taken && <DialogNotice />}
         <div className={modalStyles.buttonRow}>
           <button className="md-button md-button-surface" onClick={onClose}>Cancel</button>
           {taken ? (

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useIsPresent } from 'framer-motion';
 import { X } from 'lucide-react';
 import styles from './Modal.module.css';
 import { DialogNotice } from './DialogNotice';
@@ -47,7 +47,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, header, ch
       const active = document.activeElement;
 
       // Wrap at both ends, and pull focus back in if it has escaped the panel
-      if (e.shiftKey && (active === first || !panelRef.current.contains(active))) {
+      if (e.shiftKey && (active === first || active === panelRef.current || !panelRef.current.contains(active))) {
         e.preventDefault();
         last.focus();
       } else if (!e.shiftKey && (active === last || !panelRef.current.contains(active))) {
@@ -139,6 +139,13 @@ interface PanelProps {
  */
 const ModalPanel: React.FC<PanelProps> = ({ panelRef, phone, title, header, onClose, children, notice }) => {
   const sheet = useSheetDrag(phone ? onClose : undefined);
+  // Undo and Restore go as they are pressed, and focus fell to the page behind.
+  // It goes to the dialog instead, so the next Tab stays in it
+  const present = useIsPresent();
+  const hadFocus = useRef(false);
+  useEffect(() => {
+    if (present && hadFocus.current && document.activeElement === document.body) panelRef.current?.focus({ preventScroll: true });
+  });
   const motionProps = phone
     ? { initial: { y: '100%' }, animate: { y: 0 }, exit: { y: '100%' }, transition: { duration: 0.25, ease: [0.2, 0, 0, 1] as const } }
     : { initial: { opacity: 0, scale: 0.95, y: 20 }, animate: { opacity: 1, scale: 1, y: 0 }, exit: { opacity: 0, scale: 0.95, y: 20 }, transition: { duration: 0.2, ease: 'easeOut' as const } };
@@ -158,6 +165,8 @@ const ModalPanel: React.FC<PanelProps> = ({ panelRef, phone, title, header, onCl
       aria-modal="true"
       aria-label={title}
       data-sheet={phone ? '' : undefined}
+      tabIndex={-1}
+      onFocus={() => { hadFocus.current = true; }}
       {...motionProps}
       style={sheet.style}
       onClick={(e) => e.stopPropagation()}

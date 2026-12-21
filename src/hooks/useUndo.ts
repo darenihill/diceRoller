@@ -3,9 +3,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 /** Seven seconds, the same in every app (app standards, standard 2) */
 export const UNDO_WINDOW_MS = 7000;
 
+export type UndoAction = () => string | null | void;
+
 export interface UndoOffer {
   message: string;
-  undo: () => void;
+  /** Puts it back. May return what to say in place of `back`, or null to say
+   *  nothing, when it couldn't be put back and another message says why */
+  undo: UndoAction;
   /** What to say once it is back, e.g. "d20 is back" */
   back: string;
   /** A big change (clearing many, loading a set) */
@@ -74,7 +78,7 @@ export function useUndo(windowMs = UNDO_WINDOW_MS) {
     hold(false);
   }, [setOffer, hold]);
 
-  const offerUndo = useCallback((message: string, undo: () => void, options: UndoOptions = {}) => {
+  const offerUndo = useCallback((message: string, undo: UndoAction, options: UndoOptions = {}) => {
     window.clearTimeout(timer.current);
     seq.current += 1;
     const prev = current.current;
@@ -83,7 +87,7 @@ export function useUndo(windowMs = UNDO_WINDOW_MS) {
       const count = (prev.count ?? 1) + 1;
       const earlier = prev.undo;
       const { message: joined, back } = options.many(count);
-      setOffer({ message: joined, undo: () => { undo(); earlier(); }, back, big: true, key: seq.current, kind: options.kind, count, deletedIds: [...(prev.deletedIds ?? []), ...(options.deletedIds ?? [])] });
+      setOffer({ message: joined, undo: () => { const said = [undo(), earlier()]; return said.includes(null) ? null : undefined; }, back, big: true, key: seq.current, kind: options.kind, count, deletedIds: [...(prev.deletedIds ?? []), ...(options.deletedIds ?? [])] });
     } else {
       setOffer({ message, undo, back: options.back ?? backMessage(message), big: !!options.big, key: seq.current, kind: options.kind, count: 1, deletedIds: options.deletedIds });
     }
@@ -117,9 +121,9 @@ export function useUndo(windowMs = UNDO_WINDOW_MS) {
   /** Runs the undo and returns what to say ("d20 is back"), or null */
   const runUndo = useCallback((): string | null => {
     if (!offer) return null;
-    offer.undo();
+    const said = offer.undo();
     dismiss();
-    return offer.back;
+    return said === undefined ? offer.back : said as string | null;
   }, [offer, dismiss]);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);

@@ -472,7 +472,7 @@ export const useDiceState = () => {
   }, []);
 
   // Undo for Clear History; the history save effect writes it back to storage
-  const restoreHistory = useCallback((list: RollHistoryItem[]) => setRollHistory(list), []);
+  const restoreHistory = useCallback((list: React.SetStateAction<RollHistoryItem[]>) => setRollHistory(list), []);
 
   return {
     diceList,

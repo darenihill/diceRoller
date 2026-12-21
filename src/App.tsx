@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, useRef, useLayoutEffect } from 'react';
 import LZString from 'lz-string';
 import styles from './App.module.css';
-import { useDiceState, sanitizeRollHistory } from './hooks/useDiceState';
+import { useDiceState } from './hooks/useDiceState';
 import { useRollKeys } from './hooks/useRollKeys';
 import { useStorage, freezeSaves } from './hooks/useStorage';
 import { Dice, type GlideOrigin } from './components/Dice';
@@ -41,7 +41,7 @@ import { useUndo, dieLabel, UNDO_WINDOW_MS } from './hooks/useUndo';
 import { UndoBar } from './components/UndoBar';
 import { DialogNoticeContext } from './components/dialogNoticeContext';
 import { RecentlyDeletedModal } from './components/modals/RecentlyDeletedModal';
-import { addDeleted, removeDeleted, returnDeleted, dropExpired, useDeleted, deletedName, rollsLabel, mergeRolls, type DeletedItem } from './utils/recentlyDeleted';
+import { addDeleted, removeDeleted, returnDeleted, keepLeftRolls, dropExpired, useDeleted, deletedName, rollsLabel, mergeRolls, type DeletedItem } from './utils/recentlyDeleted';
 import { spokenTotal } from './utils/totalMath';
 import { ShareModal } from './components/modals/ShareModal';
 import { TableView } from './components/TableView';
@@ -730,11 +730,14 @@ function App() {
     if (!saved) return;
     const row = addDeleted({ kind: 'game', name, config: saved.config, place: at });
     offerUndo(`Deleted ${name}`, () => {
-      // Storage refused it: the row stays, so the game isn't lost
+      // Storage refused it: the row stays, so the game isn't lost, and the
+      // storage message says why
       const back = restoreConfig(saved, at);
-      if (back === null) return;
+      if (back === null) return null;
       removeDeleted(row);
       lightUp([back]);
+      // A new game took the name since, so this one came back under the next
+      if (back !== name) return `Back as ${back}`;
     }, {
       deletedIds: [row],
       kind: 'game', many: n => ({ message: `Deleted ${n} games`, back: `${n} games are back` }),
@@ -744,22 +747,26 @@ function App() {
   /** Restore in Recently deleted: puts the row's things back where they were */
   const handleRestoreDeleted = (item: DeletedItem) => {
     if (item.kind === 'game') {
-      const back = restoreConfig({ name: item.name, config: sanitizeDiceList(item.config) }, item.place);
+      const back = restoreConfig({ name: item.name, config: item.config }, item.place);
       // Storage refused it: the storage message is up and the row stays
       if (back === null) return;
       removeDeleted(item.id);
       lightUp([back]);
       showToast(back === item.name ? `${back} is back` : `Back as ${back}`);
     } else if (item.kind === 'rolls') {
-      const merged = mergeRolls(rollHistory, sanitizeRollHistory(item.rolls));
-      const count = merged.length - rollHistory.length;
-      restoreHistory(merged);
-      removeDeleted(item.id);
-      showToast(`${rollsLabel(count, item.game)} ${count === 1 ? 'is' : 'are'} back`);
+      const { rolls, left } = mergeRolls(rollHistory, item.rolls);
+      const count = rolls.length - rollHistory.length;
+      restoreHistory(rolls);
+      // What History has no room for stays here, so nothing is lost
+      keepLeftRolls(item.id, left);
+      const back = `${rollsLabel(count, item.game)} ${count === 1 ? 'is' : 'are'} back`;
+      showToast(left.length === 0 ? back
+        : count === 0 ? 'History is full. Clear it first, then restore these'
+        : `${back}. History is full, so ${left.length} stay${left.length === 1 ? 's' : ''} here`);
     } else {
       // The dice go back out in place of the ones there now, with Undo, as loading a game does
       const before = diceList;
-      const dice = sanitizeDiceList(item.dice);
+      const { dice } = item;
       bringBackDice(dice);
       removeDeleted(item.id);
       setModalOpen(null);
@@ -805,7 +812,20 @@ function App() {
     if (!revert) { showToast(text); return; }
     offerUndo(text, () => {
       const die = latestDiceRef.current.find(d => d.id === id);
-      if (die) updateDice(id, revert(die));
+      if (!die) return;
+      const next = revert(die);
+      // A roll since may show a face that goes now: the die shows its first instead
+      const count = next.customFaces?.length ?? 0;
+      const shown = (i: number | undefined) => (i !== undefined && i >= count ? 0 : i);
+      // Back to plain numbers: a face worth 0 or 50 isn't one of them
+      const plain = (v: number) => (count > 0 ? v : Math.min(Math.max(v, 1), die.faces));
+      updateDice(id, {
+        ...next,
+        currentFaceIndex: shown(next.currentFaceIndex ?? die.currentFaceIndex),
+        targetFaceIndex: shown(next.targetFaceIndex ?? die.targetFaceIndex),
+        numberValue: plain(die.numberValue),
+        ...(die.targetValue !== undefined ? { targetValue: plain(die.targetValue) } : {}),
+      });
     }, { kind: facesKind(id), back: 'Faces are as they were' });
   };
 
@@ -814,7 +834,11 @@ function App() {
     if (before.length === 0) return;
     clearHistory();
     const row = addDeleted({ kind: 'rolls', rolls: before });
-    offerUndo(`Cleared ${rollsLabel(before.length)}`, () => { removeDeleted(row); restoreHistory(before); }, { big: before.length > 1, deletedIds: [row] });
+    offerUndo(`Cleared ${rollsLabel(before.length)}`, () => {
+      removeDeleted(row);
+      // A roll made since stays
+      restoreHistory(now => (now.length === 0 ? before : mergeRolls(now, before).rolls));
+    }, { big: before.length > 1, deletedIds: [row] });
   };
 
   // Clears one game's rolls and keeps the rest (owner, 2026-11-05)
@@ -825,7 +849,11 @@ function App() {
     if (removed === 0) return;
     restoreHistory(kept);
     const row = addDeleted({ kind: 'rolls', rolls: before.filter(item => gameKeyOf(item) === key), game: label });
-    offerUndo(`Cleared ${rollsLabel(removed, label)}`, () => { removeDeleted(row); restoreHistory(before); }, { big: removed > 1, deletedIds: [row] });
+    offerUndo(`Cleared ${rollsLabel(removed, label)}`, () => {
+      removeDeleted(row);
+      // A roll made since stays
+      restoreHistory(now => (now === kept ? before : mergeRolls(now, before).rolls));
+    }, { big: removed > 1, deletedIds: [row] });
   };
 
   const handleShare = () => {

@@ -171,7 +171,7 @@ describe('Words and Help', () => {
   it('Help has one line about it', () => {
     render(<HelpModal isOpen onClose={() => {}} />);
     const lines = screen.getAllByRole('listitem').map(li => li.textContent ?? '').filter(t => /Erase everything/.test(t));
-    expect(lines).toEqual(['Erase everything: At the bottom of History\'s Stats tab. It asks first, then takes your games, History, pictures, stats and settings off this phone.']);
+    expect(lines).toEqual(['Erase everything: At the bottom of History\'s Stats tab. It asks first, then takes your games, History, pictures, stats, settings and Recently deleted off this phone.']);
   });
 });
 

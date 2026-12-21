@@ -6,15 +6,15 @@
  */
 import { useSyncExternalStore } from 'react';
 import type { DiceData } from '../types';
-import type { RollHistoryItem } from '../hooks/useDiceState';
+import { sanitizeRollHistory, type RollHistoryItem } from '../hooks/useDiceState';
 import { readItem, removeItem, saveQuietly, whenFull } from './safeStorage';
 import { MAX_HISTORY_LENGTH } from './constants';
-import { generateId } from './diceUtils';
+import { generateId, sanitizeDiceList } from './diceUtils';
 import { suggestSaveName } from './setName';
 
 export const RECENTLY_DELETED_KEY = 'recentlyDeleted';
 export const KEEP_DAYS = 30;
-/** Most rows kept at once; the oldest goes first */
+/** Most rows kept at once; the oldest cleared dice go first, then the oldest row */
 export const MAX_DELETED = 50;
 
 const MINUTE = 60_000;
@@ -29,17 +29,27 @@ export type DeletedThing =
   | { kind: 'dice'; dice: DiceData[] };
 export type DeletedItem = DeletedThing & { id: string; at: number };
 
-/** Well-formed rows only. What is in them is checked again as it is restored */
+/** Well-formed rows only, with what is in them checked as a saved game or History is */
 function sanitize(input: unknown): DeletedItem[] {
   if (!Array.isArray(input)) return [];
-  return input.filter((raw): raw is DeletedItem => {
-    if (!raw || typeof raw !== 'object') return false;
-    const r = raw as Record<string, unknown>;
-    if (typeof r.id !== 'string' || typeof r.at !== 'number' || !Number.isFinite(r.at)) return false;
-    if (r.kind === 'game') return typeof r.name === 'string' && Array.isArray(r.config);
-    if (r.kind === 'rolls') return Array.isArray(r.rolls) && (r.game === undefined || typeof r.game === 'string');
-    return r.kind === 'dice' && Array.isArray(r.dice);
-  }).slice(0, MAX_DELETED);
+  return input.slice(0, MAX_DELETED).flatMap((raw): DeletedItem[] => {
+    if (!raw || typeof raw !== 'object') return [];
+    const { id, at, kind, name, config, place, rolls, game, dice } = raw as Record<string, unknown>;
+    if (typeof id !== 'string' || typeof at !== 'number' || !Number.isFinite(at)) return [];
+    if (kind === 'game' && typeof name === 'string') {
+      const kept = sanitizeDiceList(config);
+      return kept.length > 0 ? [{ id, at, kind, name, config: kept, place: typeof place === 'number' ? place : 0 }] : [];
+    }
+    if (kind === 'rolls') {
+      const kept = sanitizeRollHistory(rolls);
+      return kept.length > 0 ? [{ id, at, kind, rolls: kept, ...(typeof game === 'string' ? { game } : {}) }] : [];
+    }
+    if (kind === 'dice') {
+      const kept = sanitizeDiceList(dice);
+      return kept.length > 0 ? [{ id, at, kind, dice: kept }] : [];
+    }
+    return [];
+  });
 }
 
 // The list as last read, handed out again until what is stored changes
@@ -57,11 +67,27 @@ export function readDeleted(): DeletedItem[] {
   return items;
 }
 
-/** Saves the list; when it doesn't fit, the oldest rows go until it does */
+/** The list one row shorter: the oldest cleared dice go before any game or rolls. The newest row stays */
+function dropOne(items: DeletedItem[]): DeletedItem[] {
+  const dice = items.map(item => item.kind).lastIndexOf('dice');
+  const out = dice > 0 ? dice : items.length - 1;
+  return items.filter((_, i) => i !== out);
+}
+
+/**
+ * Saves the list. When it doesn't fit, older rows go until it does; when the
+ * newest doesn't fit even on its own, that one goes and the others stay.
+ */
 function write(items: DeletedItem[]): void {
-  let kept = items.slice(0, MAX_DELETED);
-  while (kept.length > 0 && !saveQuietly(RECENTLY_DELETED_KEY, JSON.stringify(kept))) kept = kept.slice(0, -1);
-  if (kept.length === 0) removeItem(RECENTLY_DELETED_KEY);
+  let from = items;
+  while (from.length > 0) {
+    let kept = from;
+    while (kept.length > MAX_DELETED) kept = dropOne(kept);
+    while (kept.length > 0 && !saveQuietly(RECENTLY_DELETED_KEY, JSON.stringify(kept))) kept = dropOne(kept);
+    if (kept.length > 0) break;
+    from = from.slice(1);
+  }
+  if (from.length === 0) removeItem(RECENTLY_DELETED_KEY);
   changed();
 }
 
@@ -75,6 +101,11 @@ export function addDeleted(thing: DeletedThing): string {
 /** Takes a row out: it was restored, or its delete was undone */
 export function removeDeleted(id: string): void {
   write(readDeleted().filter(item => item.id !== id));
+}
+
+/** Leaves only the rolls that found no room in History waiting in the row */
+export function keepLeftRolls(id: string, rolls: RollHistoryItem[]): void {
+  write(readDeleted().flatMap(item => item.id !== id ? [item] : rolls.length > 0 && item.kind === 'rolls' ? [{ ...item, rolls }] : []));
 }
 
 /** Puts a row back where it was, when its Restore is undone */
@@ -139,11 +170,14 @@ export function timeAgo(at: number, now: number): string {
 /**
  * Restored rolls go back among the ones made since, newest first. Each list
  * keeps its own order; a roll with no time counts as the older one. A roll
- * already there isn't added twice.
+ * already there isn't added twice. History holds MAX_HISTORY_LENGTH: the rolls
+ * made since all stay, and `left` is the oldest restored ones, with no room.
  */
-export function mergeRolls(now: RollHistoryItem[], restored: RollHistoryItem[]): RollHistoryItem[] {
+export function mergeRolls(now: RollHistoryItem[], restored: RollHistoryItem[]): { rolls: RollHistoryItem[]; left: RollHistoryItem[] } {
   const have = new Set(now.map(r => r.id));
-  const back = restored.filter(r => !have.has(r.id));
+  const missing = restored.filter(r => !have.has(r.id));
+  const room = Math.max(0, MAX_HISTORY_LENGTH - now.length);
+  const back = missing.slice(0, room);
   const out: RollHistoryItem[] = [];
   let i = 0;
   let j = 0;
@@ -151,5 +185,5 @@ export function mergeRolls(now: RollHistoryItem[], restored: RollHistoryItem[]):
     const takeNow = j >= back.length || (i < now.length && (now[i].at ?? 0) >= (back[j].at ?? 0));
     out.push(takeNow ? now[i++] : back[j++]);
   }
-  return out.slice(0, MAX_HISTORY_LENGTH);
+  return { rolls: out, left: missing.slice(room) };
 }
