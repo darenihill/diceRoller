@@ -5,6 +5,11 @@ customdiceroller.com. Public app: every merge to master publishes the site.
 
 ## Next items
 
+- ~~Done 2026-12-21~~ Four Settings tiles in the menu again (Daren 2026-12-21, on Usage
+  stats leaving a row of three: "add it back or think of a better option").
+  Sound moves from Customize to the menu, beside Table view and RPG mode.
+  Done when each menu group holds four tiles and Sound is in one place
+  (src/test/menuGroups.test.tsx).
 - ~~Done 2026-12-07~~ Code review fix, 2026-12-07 (high): Undo while a die's settings are open
   no longer blanks the app. Done when a browser check and a test pass.
 - ~~Done 2026-12-07~~ Code review check, 2026-12-07: two tabs, oversize backup, the version

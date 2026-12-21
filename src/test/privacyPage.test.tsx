@@ -170,7 +170,7 @@ describe('Help', () => {
 describe('The switch is called Page metrics', () => {
   const base = {
     isOpen: true, onClose: () => {}, theme: 'theme-dark', onSelectTheme: () => {},
-    soundEnabled: false, onToggleSound: () => {}, targetHighlight: '', onChangeTargetHighlight: () => {},
+    targetHighlight: '', onChangeTargetHighlight: () => {},
     telemetryEnabled: true, onToggleTelemetry: () => {}, diceScale: 1, onChangeDiceScale: () => {},
     shakeEnabled: false, onToggleShake: () => {},
   };

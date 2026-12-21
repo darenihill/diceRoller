@@ -1478,6 +1478,12 @@ function App() {
         onToggleRpgMode={toggleRpgMode}
         tableView={tableView}
         onToggleTableView={toggleTableView}
+        soundEnabled={soundEnabled}
+        onToggleSound={() => {
+          const next = !soundEnabled;
+          setSoundEnabled(next);
+          trackEvent('sound_toggled', { enabled: next });
+        }}
         onInstall={installed ? undefined : handleInstall}
       />
 
@@ -1557,12 +1563,6 @@ function App() {
         onClose={() => setModalOpen(null)} 
         theme={theme}
         onSelectTheme={handleSelectTheme}
-        soundEnabled={soundEnabled}
-        onToggleSound={() => {
-          const next = !soundEnabled;
-          setSoundEnabled(next);
-          trackEvent('sound_toggled', { enabled: next });
-        }}
         targetHighlight={targetHighlight}
         onChangeTargetHighlight={setTargetHighlight}
         telemetryEnabled={telemetryState}

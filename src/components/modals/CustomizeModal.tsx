@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal } from '../Modal';
-import { Volume2, VolumeX, BarChart2, Smartphone, Minus, Plus, Vibrate, VibrateOff, CircleDot, Circle, ArrowDown01, ArrowDownUp } from 'lucide-react';
+import { BarChart2, Smartphone, Minus, Plus, Vibrate, VibrateOff, CircleDot, Circle, ArrowDown01, ArrowDownUp } from 'lucide-react';
 import styles from '../../App.module.css';
 import modalStyles from './Modals.module.css';
 import { targetNote } from '../../utils/targets';
@@ -14,8 +14,6 @@ interface CustomizeModalProps {
   onClose: () => void;
   theme: string;
   onSelectTheme: (theme: string) => void;
-  soundEnabled: boolean;
-  onToggleSound: () => void;
   targetHighlight: string;
   onChangeTargetHighlight: (val: string) => void;
   telemetryEnabled: boolean;
@@ -41,8 +39,6 @@ export const CustomizeModal: React.FC<CustomizeModalProps> = ({
   onClose,
   theme,
   onSelectTheme,
-  soundEnabled,
-  onToggleSound,
   targetHighlight,
   onChangeTargetHighlight,
   telemetryEnabled,
@@ -141,25 +137,6 @@ export const CustomizeModal: React.FC<CustomizeModalProps> = ({
               >
                 <Plus size={20} />
               </button>
-            </div>
-          </div>
-
-          {/* Sound Toggle */}
-          <div className={modalStyles.toggleRow}>
-            <div className={modalStyles.toggleLabelCol}>
-              <span className={modalStyles.toggleTitle}>Sound effects</span>
-            </div>
-            <div className={modalStyles.switchCol}>
-              <button 
-                className="md-icon-button"
-                onClick={onToggleSound}
-                title={soundEnabled ? "Turn off sound effects" : "Turn on sound effects"}
-                aria-label="Sound effects"
-                aria-pressed={soundEnabled}
-              >
-                {soundEnabled ? <Volume2 size={20} /> : <VolumeX size={20} />}
-              </button>
-              <span className={modalStyles.switchWord} aria-hidden="true">{soundEnabled ? 'On' : 'Off'}</span>
             </div>
           </div>
 
