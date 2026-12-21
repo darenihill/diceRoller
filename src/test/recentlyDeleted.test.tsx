@@ -301,6 +301,32 @@ describe('nothing is lost on the way back', () => {
     expect(screen.getAllByText('YES').length).toBeGreaterThan(0);
   });
 
+  it('Undo of a full History after a roll: every roll is in History or the list', () => {
+    localStorage.setItem('rollHistory', JSON.stringify(rolls(200, 'new', 20_000)));
+    render(<App />);
+    openHistory();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear History' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));
+    act(() => { vi.advanceTimersByTime(3000); });
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(history()).toHaveLength(200);
+    expect(readDeleted()).toMatchObject([{ kind: 'rolls', rolls: [{ id: 'new199' }] }]);
+  });
+
+  it('Restore takes over from an Undo bar still up, whose row then shows too', () => {
+    localStorage.setItem('rollHistory', JSON.stringify(rolls(150, 'new', 20_000)));
+    addDeleted({ kind: 'rolls', rolls: rolls(150, 'old', 10_000) });
+    render(<App />);
+    openHistory();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear History' }));
+    openDeleted();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore 150 rolls' }));
+    expect(screen.queryByTestId('undo-bar')).toBeNull();
+    expect(screen.getByText('150 rolls are back')).toBeInTheDocument();
+    expect(readDeleted()).toMatchObject([{ kind: 'rolls', rolls: { length: 150 } }]);
+  });
+
   it('Undo of a cleared History keeps a roll made since', () => {
     localStorage.setItem('rollHistory', JSON.stringify([roll('a', 5), roll('b', 4)]));
     render(<App />);

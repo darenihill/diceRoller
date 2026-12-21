@@ -190,6 +190,8 @@ function App() {
   const [rolledSignature, setRolledSignature] = useState<string | null>(null);
   const latestDiceRef = useRef<DiceData[]>([]);
   useEffect(() => { latestDiceRef.current = diceList; }, [diceList]);
+  const latestHistoryRef = useRef<RollHistoryItem[]>([]);
+  useEffect(() => { latestHistoryRef.current = rollHistory; }, [rollHistory]);
   // Pictures no face names any more are let go from the device: when the app
   // starts, and whenever an Undo bar or a die's settings close with neither
   // left up, so nothing an Undo could still put back is lost (owner, 2026-11-10)
@@ -746,6 +748,8 @@ function App() {
 
   /** Restore in Recently deleted: puts the row's things back where they were */
   const handleRestoreDeleted = (item: DeletedItem) => {
+    // The newest action has the bar, so its message isn't hidden behind an older Undo
+    dismissUndo();
     if (item.kind === 'game') {
       const back = restoreConfig({ name: item.name, config: item.config }, item.place);
       // Storage refused it: the storage message is up and the row stays
@@ -829,15 +833,23 @@ function App() {
     }, { kind: facesKind(id), back: 'Faces are as they were' });
   };
 
+  /** Undo of a clear. Rolls made or restored since stay; cleared ones History
+      has no room for wait on in Recently deleted */
+  const undoClear = (row: string, before: RollHistoryItem[], after: RollHistoryItem[]) => {
+    const now = latestHistoryRef.current;
+    const untouched = now === after || now.length === 0;
+    const { rolls, left } = untouched ? { rolls: before, left: [] } : mergeRolls(now, before);
+    restoreHistory(rolls);
+    keepLeftRolls(row, left);
+  };
+
   const handleClearHistory = () => {
     const before = rollHistory;
     if (before.length === 0) return;
     clearHistory();
     const row = addDeleted({ kind: 'rolls', rolls: before });
     offerUndo(`Cleared ${rollsLabel(before.length)}`, () => {
-      removeDeleted(row);
-      // A roll made since stays
-      restoreHistory(now => (now.length === 0 ? before : mergeRolls(now, before).rolls));
+      undoClear(row, before, []);
     }, { big: before.length > 1, deletedIds: [row] });
   };
 
@@ -850,9 +862,7 @@ function App() {
     restoreHistory(kept);
     const row = addDeleted({ kind: 'rolls', rolls: before.filter(item => gameKeyOf(item) === key), game: label });
     offerUndo(`Cleared ${rollsLabel(removed, label)}`, () => {
-      removeDeleted(row);
-      // A roll made since stays
-      restoreHistory(now => (now === kept ? before : mergeRolls(now, before).rolls));
+      undoClear(row, before, kept);
     }, { big: removed > 1, deletedIds: [row] });
   };
 
