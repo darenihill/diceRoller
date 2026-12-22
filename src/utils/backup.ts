@@ -8,7 +8,9 @@ import { sanitizeDiceList, sanitizeDiceScale } from './diceUtils';
 import { usedFaceImages, importFaceImages } from './faceImages';
 import { MAX_HISTORY_LENGTH } from './constants';
 import { readItem, saveItem, saveQuietly, removeItem } from './safeStorage';
-import { RECENTLY_DELETED_KEY } from './recentlyDeleted';
+import { RECENTLY_DELETED_KEY, addDeleted, type DeletedThing } from './recentlyDeleted';
+import { sanitizeRollHistory } from '../hooks/useDiceState';
+import { diceSignature } from './setName';
 import { SAVED } from './savedValues';
 import { BUZZ_KEY, BUZZ_SHOWN_KEY } from './buzz';
 import { loadSavedRolls, sanitizeSavedRolls, withSavedRoll, SAVED_ROLLS_KEY } from './savedRolls';
@@ -70,6 +72,8 @@ export function restoreBackup(input: unknown): RestoreResult {
   // fit stops at the first refused write and puts back what it had written,
   // so nothing is half imported: no reload, no false "Imported" (code review 2026-11-21)
   const writes: [string, string][] = [];
+  // What the backup replaces, for Recently deleted once every write is in
+  const replaced: DeletedThing[] = [];
   const keep = (key: string, value: string) => { writes.push([key, value]); };
 
   if (isObject(data.configs)) {
@@ -78,13 +82,31 @@ export function restoreBackup(input: unknown): RestoreResult {
     const configs = Object.fromEntries(Object.entries(data.configs)
       .filter((pair): pair is [string, Record<string, unknown>] => isObject(pair[1]))
       .map(([name, entry]) => [name, { ...entry, config: sanitizeDiceList(entry.config) }]));
-    keep(SAVED.games, JSON.stringify({ ...readJson<Record<string, unknown>>(SAVED.games, {}), ...configs }));
+    const mine = readJson<Record<string, unknown>>(SAVED.games, {});
+    keep(SAVED.games, JSON.stringify({ ...mine, ...configs }));
+    // A game of yours with the same name as one in the backup is replaced:
+    // it waits in Recently deleted, like a deleted game (security review 2026-12-22)
+    Object.keys(mine).forEach((name, place) => {
+      const old = mine[name];
+      // The dice out last time are kept among the games, but they aren't one of yours
+      if (name === 'systemAutosave' || !Object.hasOwn(configs, name) || !isObject(old)) return;
+      const config = sanitizeDiceList(old.config);
+      if (config.length > 0 && diceSignature(config) !== diceSignature(configs[name].config)) replaced.push({ kind: 'game', name, config, place });
+    });
   }
   // A backup from a device with no default dice carries an empty list: it
   // leaves this device's default as it is (code review 2026-12-05)
   const defaultSet = sanitizeDiceList(data.defaultSet);
   if (defaultSet.length > 0) keep(SAVED.defaultSet, JSON.stringify(defaultSet));
-  if (Array.isArray(data.rollHistory)) keep(SAVED.rollHistory, JSON.stringify(data.rollHistory.slice(0, MAX_HISTORY_LENGTH)));
+  if (Array.isArray(data.rollHistory)) {
+    keep(SAVED.rollHistory, JSON.stringify(data.rollHistory.slice(0, MAX_HISTORY_LENGTH)));
+    // The rolls the backup doesn't carry wait in Recently deleted
+    const coming = new Set(sanitizeRollHistory(data.rollHistory).map(item => item.id));
+    let old: unknown = [];
+    try { old = JSON.parse(readItem(SAVED.rollHistory) ?? '[]'); } catch { /* unreadable: nothing to keep */ }
+    const leaving = sanitizeRollHistory(old).filter(item => !coming.has(item.id));
+    if (leaving.length > 0) replaced.push({ kind: 'rolls', rolls: leaving });
+  }
   if (typeof data.theme === 'string' && data.theme) keep(SAVED.theme, data.theme);
   if (data.soundEnabled !== undefined) keep(SAVED.sound, String(data.soundEnabled === true));
   // Older backups have no dice size; they import at the default
@@ -120,6 +142,7 @@ export function restoreBackup(input: unknown): RestoreResult {
     if (deleted !== null) saveQuietly(RECENTLY_DELETED_KEY, deleted);
     return 'full';
   }
+  replaced.reverse().forEach(addDeleted);
   // Pictures on faces; older backups have none
   if (isObject(data.faceImages) && Object.keys(data.faceImages).length > 0 && !importFaceImages(data.faceImages)) return 'pictures';
   return 'ok';

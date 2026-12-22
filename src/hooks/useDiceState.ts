@@ -133,6 +133,18 @@ export const useDiceState = () => {
   useEffect(() => {
     saveItem(SAVED.rollHistory, JSON.stringify(rollHistory.slice(0, MAX_HISTORY_LENGTH)));
   }, [rollHistory]);
+  // Another open tab rolled, cleared History or imported a backup: follow it,
+  // so this tab's next roll adds to that History instead of writing its own
+  // older copy over it (security review 2026-12-22)
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      // null: another tab cleared storage (Erase everything)
+      if ((e.key !== SAVED.rollHistory && e.key !== null) || (e.storageArea && e.storageArea !== localStorage)) return;
+      setRollHistory(loadStoredHistory());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
   const [isRolling, setIsRolling] = useState(false);
   // The die rolling on its own, or null when the whole set rolls
   const [rollingId, setRollingId] = useState<string | null>(null);
