@@ -124,7 +124,8 @@
 /* Phones: two numbers per row, so Usage Stats needs less scrolling */
 @media (max-width: 600px) {
   .metricsGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* Two a row; one at large text sizes, so "Highest roll" isn't split mid-word (review 2026-12-22) */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
   }
 }
 
@@ -148,7 +149,7 @@
 }
 
 .metricLabel {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   font-size: 0.75rem;
   font-weight: 500;
   color: var(--md-sys-color-on-surface-variant);

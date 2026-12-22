@@ -5,7 +5,7 @@ customdiceroller.com. Public app: every merge to master publishes the site.
 
 ## Next items
 
-- Deep review 2026-12-22: user stories walked at 390px, STRIDE, three blind
+- ~~Done 2026-12-22~~ Deep review 2026-12-22: user stories walked at 390px, STRIDE, three blind
   newcomers. Done when reviews/2026-12-22-stories.md, -security.md and
   -fresh-eyes.md are on master with what was found and done.
 - ~~Done 2026-12-21~~ Four Settings tiles in the menu again (Daren 2026-12-21, on Usage

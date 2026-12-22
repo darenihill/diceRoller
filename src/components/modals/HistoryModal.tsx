@@ -73,7 +73,13 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
   const rows = luckRows(counts, onCurrent ? odds : new Map<number, number>(), counted.length);
   const scale = Math.max(1, ...rows.map(r => Math.max(r.count, r.fair)));
   const showFair = odds.size > 0 && onCurrent;
-  const odd = showFair && counted.length >= 3 ? furthestFromFair(rows) : null;
+  // Only worth a line when a total is at least one roll away from fair: it
+  // used to say "furthest from fair" of a count that matched (fresh-eyes review 2026-12-22)
+  const furthest = showFair && counted.length >= 3 ? furthestFromFair(rows) : null;
+  const odd = furthest && Math.abs(furthest.count - furthest.fair) >= 1 ? furthest : null;
+  // Dice with words and no numbers on them have no total to count: every
+  // roll was "Total 0" (fresh-eyes review 2026-12-22)
+  const noNumbers = onCurrent && odds.size === 1 && odds.has(0) && counted.every(item => item.total === 0);
   const nowSet = luckSet(dice, rpgMode, modifier, rollAdvantage);
   const diceChanged = showFair && counted.some(item => item.set !== undefined && item.set !== nowSet);
   const times = (n: number) => `${n} ${n === 1 ? 'time' : 'times'}`;
@@ -286,6 +292,11 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
                   </button>
                 </div>
               )}
+              {noNumbers ? (
+                <p className={modalStyles.freqNote} data-testid="freq-no-numbers">
+                  These dice have words, not numbers, so there is no total to count. History lists the faces each roll showed.
+                </p>
+              ) : (
               <div className={modalStyles.freqCard}>
                 {showFair && (
                   <p className={modalStyles.freqNote}>
@@ -323,6 +334,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
                   </div>
                 ))}
               </div>
+              )}
             </div>
 
           </>)}

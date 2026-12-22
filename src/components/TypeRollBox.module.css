@@ -83,9 +83,30 @@
 
 .nameRow {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
   margin-top: 6px;
+}
+
+/* On a narrow phone Save and Cancel go under the name box, which keeps room
+   to type in; it was squeezed to a sliver and Cancel ran off the screen
+   (fresh-eyes review 2026-12-22) */
+.nameRow .input {
+  flex: 1 1 140px;
+}
+
+/* Phones: the name box takes its own line, with Save and Cancel side by side under it */
+@media (max-width: 400px) {
+  .nameRow .input {
+    flex-basis: 100%;
+  }
+
+  .nameRow .go {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 8px;
+  }
 }
 
 .saved {

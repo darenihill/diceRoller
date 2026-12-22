@@ -58,6 +58,8 @@ import { buildBackup, restoreBackup } from './utils/backup';
 
 /** How long something just brought back stays lit (.just-back in index.css) */
 const JUST_BACK_MS = 1600;
+/** Larger than anything this device's storage could hold, pictures included */
+const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
 
 /** The themes the app ships; anything else in storage falls back to dark. */
 const THEMES = ['theme-dark', 'theme-light', 'theme-felt', 'theme-midnight'];
@@ -350,7 +352,9 @@ function App() {
         const mine = autosaved ? sanitizeDiceList(autosaved.config) : [];
         setDiceList(shared);
         if (mine.length > 0 && diceSignature(mine) !== diceSignature(shared)) {
-          offerUndo('Opened shared dice', () => bringBackDice(mine), { big: true });
+          // The dice it replaced also wait in Recently deleted, like Clear all's (security review 2026-12-22)
+          const row = addDeleted({ kind: 'dice', dice: mine });
+          offerUndo('Opened shared dice', () => { removeDeleted(row); bringBackDice(mine); }, { big: true, deletedIds: [row] });
         }
         return;
       }
@@ -368,11 +372,14 @@ function App() {
       // Like a share link, the page's dice replace yours; Undo brings them, and
       // RPG Mode as it was, back (app standards 1 and 2, review 2026-11-06)
       if (mine.length > 0 && diceSignature(mine) !== diceSignature(landing.dice)) {
+        // Your dice also wait in Recently deleted, as a share link's do (review 2026-12-22)
+        const row = addDeleted({ kind: 'dice', dice: mine });
         offerUndo(`Opened ${landing.name ?? 'these dice'}`, () => {
+          removeDeleted(row);
           bringBackDice(mine);
           // Back to the mode from before the page, even if it was changed since
           if (rpgModeRef.current !== before) toggleRpgMode();
-        }, { big: true });
+        }, { big: true, deletedIds: [row] });
       }
       return;
     }
@@ -388,7 +395,10 @@ function App() {
           const last = autosaved ? sanitizeDiceList(autosaved.config) : [];
           setDiceList(parsed);
           if (last.length > 0 && diceSignature(last) !== diceSignature(parsed)) {
-            offerUndo('Opened your default dice', () => bringBackDice(last), { big: true });
+            // The dice from last time also wait in Recently deleted: an edit
+            // was gone for good once the bar went (review 2026-12-22)
+            const row = addDeleted({ kind: 'dice', dice: last });
+            offerUndo('Opened your default dice', () => { removeDeleted(row); bringBackDice(last); }, { big: true, deletedIds: [row] });
           }
           return;
         }
@@ -456,7 +466,8 @@ function App() {
       setDiceList(shared);
       setLoadedSet(name ? { name, signature: diceSignature(shared) } : null);
       if (mine.length > 0 && diceSignature(mine) !== diceSignature(shared)) {
-        offerUndo('Opened shared dice', () => bringBackDice(mine), { big: true });
+        const row = addDeleted({ kind: 'dice', dice: mine });
+        offerUndo('Opened shared dice', () => { removeDeleted(row); bringBackDice(mine); }, { big: true, deletedIds: [row] });
       }
     };
     window.addEventListener('hashchange', onHashChange);
@@ -953,6 +964,11 @@ function App() {
   const handleImportData = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    // Backups are a few hundred kilobytes; a huge file isn't one, and reading it could stall the page
+    if (file.size > MAX_BACKUP_BYTES) {
+      showToast("That file isn't a Dice Roller backup");
+      return;
+    }
 
     const reader = new FileReader();
     reader.onload = (event) => {

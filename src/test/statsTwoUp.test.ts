@@ -7,6 +7,8 @@ describe('Usage stats on phones', () => {
     const css = fs.readFileSync(path.resolve(__dirname, '../components/modals/Modals.module.css'), 'utf-8');
     const phone = css.match(/@media \(max-width: 600px\) \{\s*\.metricsGrid \{([^}]+)\}/);
     expect(phone).not.toBeNull();
-    expect(phone![1]).toMatch(/grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+    // Two cards a row at a normal text size, even at 320 px; one when text is
+    // large enough that two would split words (review 2026-12-22, checked in the browser)
+    expect(phone![1]).toMatch(/grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*7rem\),\s*1fr\)\)/);
   });
 });
