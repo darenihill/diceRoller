@@ -5,6 +5,8 @@ customdiceroller.com. Public app: every merge to master publishes the site.
 
 ## Next items
 
+- ~~Done 2026-12-22~~ Polish: Where am I (reviews/2026-12-22-ui-navigation.md),
+  from the same day's walk; two ideas, no change.
 - ~~Done 2026-12-22~~ Deep review 2026-12-22: user stories walked at 390px, STRIDE, three blind
   newcomers. Done when reviews/2026-12-22-stories.md, -security.md and
   -fresh-eyes.md are on master with what was found and done.
