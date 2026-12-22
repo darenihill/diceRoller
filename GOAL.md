@@ -5,6 +5,9 @@ customdiceroller.com. Public app: every merge to master publishes the site.
 
 ## Next items
 
+- Deep review 2026-12-22: user stories walked at 390px, STRIDE, three blind
+  newcomers. Done when reviews/2026-12-22-stories.md, -security.md and
+  -fresh-eyes.md are on master with what was found and done.
 - ~~Done 2026-12-21~~ Four Settings tiles in the menu again (Daren 2026-12-21, on Usage
   stats leaving a row of three: "add it back or think of a better option").
   Sound moves from Customize to the menu, beside Table view and RPG mode.
