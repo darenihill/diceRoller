@@ -9,6 +9,6 @@ describe('Usage stats on phones', () => {
     expect(phone).not.toBeNull();
     // Two cards a row at a normal text size, even at 320 px; one when text is
     // large enough that two would split words (review 2026-12-22, checked in the browser)
-    expect(phone![1]).toMatch(/grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*7rem\),\s*1fr\)\)/);
+    expect(phone![1]).toMatch(/grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*max\(7rem,\s*40%\)\),\s*1fr\)\)/);
   });
 });

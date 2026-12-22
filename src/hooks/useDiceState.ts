@@ -138,7 +138,8 @@ export const useDiceState = () => {
   // older copy over it (security review 2026-12-22)
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key !== SAVED.rollHistory || (e.storageArea && e.storageArea !== localStorage)) return;
+      // null: another tab cleared storage (Erase everything)
+      if ((e.key !== SAVED.rollHistory && e.key !== null) || (e.storageArea && e.storageArea !== localStorage)) return;
       setRollHistory(loadStoredHistory());
     };
     window.addEventListener('storage', onStorage);

@@ -35,6 +35,12 @@ describe('A backup replaces nothing for good', () => {
     expect(rows[0].kind === 'game' && rows[0].config[0].faces).toBe(20);
   });
 
+  it('the dice out last time, kept among the games, are not taken for a game of yours', () => {
+    localStorage.setItem('diceConfigs', JSON.stringify({ systemAutosave: { name: 'systemAutosave', config: [die({ faces: 20 })] } }));
+    restoreBackup({ version: '1.1', configs: { systemAutosave: { name: 'systemAutosave', config: [die({ faces: 8 })] } } });
+    expect(readDeleted()).toHaveLength(0);
+  });
+
   it('the same game in the backup leaves nothing in Recently deleted', () => {
     const config = [die({ faces: 20 })];
     localStorage.setItem('diceConfigs', JSON.stringify({ Catan: { name: 'Catan', config } }));
@@ -100,6 +106,15 @@ describe('Default dice opening over your last dice', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].kind === 'dice' && rows[0].dice.map(d => d.name)).toEqual(['Villain']);
   });
+
+  it('keeps one row when the app opens twice over, as development does', () => {
+    localStorage.setItem('defaultDiceSet', JSON.stringify([die({ id: 'h1', name: 'Hero' })]));
+    localStorage.setItem('diceConfigs', JSON.stringify({ systemAutosave: { name: 'systemAutosave', config: [die({ id: 'l1', name: 'Villain' })] } }));
+    render(<React.StrictMode><App /></React.StrictMode>);
+    expect(readDeleted()).toHaveLength(1);
+    act(() => { fireEvent.click(screen.getByRole('button', { name: /^Undo/ })); });
+    expect(readDeleted()).toHaveLength(0);
+  });
 });
 
 describe('Frequency', () => {
@@ -110,6 +125,13 @@ describe('Frequency', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Frequency' }));
     expect(screen.getByTestId('freq-no-numbers')).toBeInTheDocument();
     expect(screen.queryByText('Total 0:')).toBeNull();
+  });
+
+  it('says the same with an RPG modifier, which used to make every total 2', () => {
+    render(<HistoryModal isOpen onClose={() => {}} onClearHistory={() => {}} dice={words} rpgMode modifier={2}
+      rollHistory={[roll('a', 2), roll('b', 2), roll('c', 2)]} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Frequency' }));
+    expect(screen.getByTestId('freq-no-numbers')).toBeInTheDocument();
   });
 
   it('names no "furthest from fair" when every count is within a roll of fair', () => {

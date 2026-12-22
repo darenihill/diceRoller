@@ -6,7 +6,7 @@ import { fairOdds, luckRows, furthestFromFair, luckSet } from '../../utils/fairO
 import { gameKeyFor, gameKeyOf, recentGroups, groupLabel, diceSummary } from '../../utils/rollGroups';
 import { canReuse } from '../../utils/historyReuse';
 import { historyTiles, historySubtitle } from '../../utils/historyTiles';
-import { getContrastColor } from '../../utils/diceUtils';
+import { getContrastColor, faceNumericValue } from '../../utils/diceUtils';
 import { StatsPanel, EraseAsk } from './StatsPanel';
 import styles from '../../App.module.css';
 import modalStyles from './Modals.module.css';
@@ -79,7 +79,9 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
   const odd = furthest && Math.abs(furthest.count - furthest.fair) >= 1 ? furthest : null;
   // Dice with words and no numbers on them have no total to count: every
   // roll was "Total 0" (fresh-eyes review 2026-12-22)
-  const noNumbers = onCurrent && odds.size === 1 && odds.has(0) && counted.every(item => item.total === 0);
+  // (whatever the RPG modifier adds)
+  const noNumbers = onCurrent && dice.length > 0
+    && dice.every(d => d.customFaces.length > 0 && d.customFaces.every(f => faceNumericValue(f) === 0));
   const nowSet = luckSet(dice, rpgMode, modifier, rollAdvantage);
   const diceChanged = showFair && counted.some(item => item.set !== undefined && item.set !== nowSet);
   const times = (n: number) => `${n} ${n === 1 ? 'time' : 'times'}`;

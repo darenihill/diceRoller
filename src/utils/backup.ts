@@ -88,7 +88,8 @@ export function restoreBackup(input: unknown): RestoreResult {
     // it waits in Recently deleted, like a deleted game (security review 2026-12-22)
     Object.keys(mine).forEach((name, place) => {
       const old = mine[name];
-      if (!Object.hasOwn(configs, name) || !isObject(old)) return;
+      // The dice out last time are kept among the games, but they aren't one of yours
+      if (name === 'systemAutosave' || !Object.hasOwn(configs, name) || !isObject(old)) return;
       const config = sanitizeDiceList(old.config);
       if (config.length > 0 && diceSignature(config) !== diceSignature(configs[name].config)) replaced.push({ kind: 'game', name, config, place });
     });

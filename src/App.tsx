@@ -326,6 +326,12 @@ function App() {
   // Each tap in the die's button strip restarts the timer below, so it doesn't close mid-use
   const [stripTouch, setStripTouch] = useState(0);
 
+  // The dice that opening a link, a landing page or the default replaced wait
+  // in Recently deleted once, even when this runs twice (development's
+  // StrictMode; second read 2026-12-22)
+  const openedOverRow = useRef<string | null>(null);
+  const keepOpenedOver = (dice: DiceData[]) => (openedOverRow.current ??= addDeleted({ kind: 'dice', dice }));
+
   // Load shared config from URL, default set, or autosave on mount & record session telemetry
   useEffect(() => {
     recordSessionStart();
@@ -353,7 +359,7 @@ function App() {
         setDiceList(shared);
         if (mine.length > 0 && diceSignature(mine) !== diceSignature(shared)) {
           // The dice it replaced also wait in Recently deleted, like Clear all's (security review 2026-12-22)
-          const row = addDeleted({ kind: 'dice', dice: mine });
+          const row = keepOpenedOver(mine);
           offerUndo('Opened shared dice', () => { removeDeleted(row); bringBackDice(mine); }, { big: true, deletedIds: [row] });
         }
         return;
@@ -373,7 +379,7 @@ function App() {
       // RPG Mode as it was, back (app standards 1 and 2, review 2026-11-06)
       if (mine.length > 0 && diceSignature(mine) !== diceSignature(landing.dice)) {
         // Your dice also wait in Recently deleted, as a share link's do (review 2026-12-22)
-        const row = addDeleted({ kind: 'dice', dice: mine });
+        const row = keepOpenedOver(mine);
         offerUndo(`Opened ${landing.name ?? 'these dice'}`, () => {
           removeDeleted(row);
           bringBackDice(mine);
@@ -397,7 +403,7 @@ function App() {
           if (last.length > 0 && diceSignature(last) !== diceSignature(parsed)) {
             // The dice from last time also wait in Recently deleted: an edit
             // was gone for good once the bar went (review 2026-12-22)
-            const row = addDeleted({ kind: 'dice', dice: last });
+            const row = keepOpenedOver(last);
             offerUndo('Opened your default dice', () => { removeDeleted(row); bringBackDice(last); }, { big: true, deletedIds: [row] });
           }
           return;

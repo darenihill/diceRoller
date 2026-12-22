@@ -478,7 +478,7 @@
   min-width: 0;
   /* At large text sizes the row scrolls sideways rather than split a word */
   overflow-x: auto;
-  scrollbar-width: none;
+  scrollbar-width: thin;
 }
 
 .tab {
