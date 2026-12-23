@@ -332,6 +332,20 @@ function App() {
   const openedOverRow = useRef<string | null>(null);
   const keepOpenedOver = (dice: DiceData[]) => (openedOverRow.current ??= addDeleted({ kind: 'dice', dice }));
 
+  // Dice that loading a game, a History row or a typed roll replaces also wait
+  // in Recently deleted, as Clear all's do (stories review 2026-12-23). Not
+  // when they can be had back anyway: a built-in or saved game's dice, or the
+  // plain dice a typed roll put out, which typing again brings back.
+  const keepReplaced = (before: DiceData[], after: DiceData[]): string | undefined => {
+    if (before.length === 0) return undefined;
+    const sig = diceSignature(before);
+    if (sig === diceSignature(after)) return undefined;
+    if (before.every(d => d.customFaces.length === 0 && d.color === TYPED_DIE_COLOR && d.name === `d${d.faces}`)) return undefined;
+    if (dicePresets.some(p => diceSignature(p.dice) === sig)) return undefined;
+    if (Object.entries(savedConfigs).some(([key, c]) => key !== 'systemAutosave' && diceSignature(c.config) === sig)) return undefined;
+    return addDeleted({ kind: 'dice', dice: before });
+  };
+
   // Load shared config from URL, default set, or autosave on mount & record session telemetry
   useEffect(() => {
     recordSessionStart();
@@ -371,7 +385,10 @@ function App() {
     if (landing) {
       const autosaved = getSystemAutosave();
       const mine = autosaved ? sanitizeDiceList(autosaved.config) : [];
-      setDiceList(landing.dice);
+      // The page's own dice from this visit (a reload mid-game) keep the faces
+      // they were showing (stories review 2026-12-23)
+      const same = mine.length > 0 && diceSignature(mine) === diceSignature(landing.dice);
+      setDiceList(same ? mine : landing.dice);
       // Match the page either way, so a D&D visit doesn't leave RPG mode on for Catan
       const before = rpgMode;
       if (landing.rpg !== before) toggleRpgMode();
@@ -658,7 +675,8 @@ function App() {
     }
     // Say which set just loaded; Undo puts back the dice that were out
     const changed = before.length > 0 && diceSignature(before) !== diceSignature(loaded);
-    if (changed) offerUndo(setName ? `Loaded ${setName}` : 'Loaded dice', () => bringBackDice(before), { big: true });
+    const row = changed ? keepReplaced(before, loaded) : undefined;
+    if (changed) offerUndo(setName ? `Loaded ${setName}` : 'Loaded dice', () => { if (row) removeDeleted(row); bringBackDice(before); }, { big: true, deletedIds: row ? [row] : [] });
     else if (setName) showToast(`Loaded ${setName}`);
     setModalOpen(null);
     setMenuOpen(false);
@@ -684,7 +702,10 @@ function App() {
     setDiceList(loaded);
     setLoadedSet(roll.game ? { name: roll.game, signature: diceSignature(loaded) } : null);
     // As loading a game: Undo only when different dice were out
-    if (before.length > 0 && diceSignature(before) !== diceSignature(loaded)) offerUndo('Loaded dice from History', () => bringBackDice(before), { big: true });
+    if (before.length > 0 && diceSignature(before) !== diceSignature(loaded)) {
+      const row = keepReplaced(before, loaded);
+      offerUndo('Loaded dice from History', () => { if (row) removeDeleted(row); bringBackDice(before); }, { big: true, deletedIds: row ? [row] : [] });
+    }
     else showToast('Loaded dice from History');
   };
 
@@ -1039,11 +1060,13 @@ function App() {
     }, undefined, { text: roll.text, dice, modifier: roll.modifier, advantage: roll.advantage });
     rollFeedback();
     if (before.dice.length > 0) {
+      const row = keepReplaced(before.dice, dice);
       offerUndo(`Rolled ${roll.text}`, () => {
+        if (row) removeDeleted(row);
         bringBackDice(before.dice);
         setModifier(before.modifier);
         setRollAdvantage(before.advantage);
-      });
+      }, { deletedIds: row ? [row] : [] });
     }
   };
 
@@ -1068,11 +1091,13 @@ function App() {
     setRollAdvantage(roll.advantage);
     trackEvent('dice_added', { typed: true, diceCount: dice.length });
     if (before.dice.length > 0) {
+      const row = keepReplaced(before.dice, dice);
       offerUndo(`Put out ${roll.text}`, () => {
+        if (row) removeDeleted(row);
         bringBackDice(before.dice);
         setModifier(before.modifier);
         setRollAdvantage(before.advantage);
-      });
+      }, { deletedIds: row ? [row] : [] });
     }
   };
 

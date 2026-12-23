@@ -58,6 +58,8 @@ const DiceComponent: React.FC<DiceProps> = ({
   // With the phone's Reduce motion on, a rolling die stays still and its
   // number fades in, instead of shaking through random faces
   const calm = !!useReducedMotion();
+  // Set when the hold button had focus as it was pressed, for the button that replaces it
+  const holdFocus = useRef(false);
 
   // Added from the + button: rise out of it into this slot (Material 3 emphasized easing)
   const [glided] = useState(() => takeGlide?.(dice.id) ?? null);
@@ -330,7 +332,10 @@ const DiceComponent: React.FC<DiceProps> = ({
         aria-pressed={!!dice.held}
         aria-label={`Hold ${dieName}`}
         title={dice.held ? 'Release this die' : 'Hold this die'}
-        onClick={(e) => { e.stopPropagation(); onReveal(); onToggleHold(dice.id); }}
+        // The new key builds a new button: focus moves to it, so a keyboard
+        // user isn't sent back to the top of the page (stories review 2026-12-23)
+        ref={(el: HTMLButtonElement | null) => { if (el && holdFocus.current) { holdFocus.current = false; el.focus({ preventScroll: true }); } }}
+        onClick={(e) => { e.stopPropagation(); holdFocus.current = document.activeElement === e.currentTarget; onReveal(); onToggleHold(dice.id); }}
         transition={{ layout: HOLD_FLIGHT }}
       >
         {/* Its own layout, so the lock and HELD don't stretch as the button grows */}
