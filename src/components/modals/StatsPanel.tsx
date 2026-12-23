@@ -34,9 +34,15 @@ export const EraseAsk: React.FC<{ question: string; onErase: () => void; onCance
   );
 };
 
+// Made once: building a formatter is most of the Stats tab's first-open
+// cost on a slow phone (speed review 2026-12-23)
+const dateFormat = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+
+const countFormat = new Intl.NumberFormat();
+
 const formatDate = (iso: string): string => {
   try {
-    return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    return dateFormat.format(new Date(iso));
   } catch {
     return '—';
   }
@@ -58,12 +64,12 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({ onAskErase, eraseRef }) 
     .slice(0, 5);
 
   const metrics: { label: string; value: string | number }[] = [
-    { label: 'Total rolls', value: stats.totalRolls.toLocaleString() },
-    { label: 'Dice rolled', value: stats.totalDiceRolled.toLocaleString() },
+    { label: 'Total rolls', value: countFormat.format(stats.totalRolls) },
+    { label: 'Dice rolled', value: countFormat.format(stats.totalDiceRolled) },
     { label: 'Highest roll', value: stats.highestRoll || '—' },
     { label: 'Average roll', value: averageRoll },
-    { label: 'Sessions', value: stats.totalSessions.toLocaleString() },
-    { label: 'Dice added', value: stats.customDiceAddedCount.toLocaleString() },
+    { label: 'Sessions', value: countFormat.format(stats.totalSessions) },
+    { label: 'Dice added', value: countFormat.format(stats.customDiceAddedCount) },
   ];
 
   return (<>
