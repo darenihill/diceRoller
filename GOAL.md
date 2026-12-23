@@ -5,6 +5,8 @@ customdiceroller.com. Public app: every merge to master publishes the site.
 
 ## Next items
 
+- ~~Done 2026-12-23~~ Polish: First five seconds (reviews/2026-12-23-ui-first-look.md),
+  from the same day's walk; one idea, no change.
 - ~~Done 2026-12-23~~ Deep review 2026-12-23: user stories walked at 390px, slow spots, the first five
   minutes. Done when reviews/2026-12-23-stories.md, -speed.md and -first-run.md are on
   master with what was found and done.
