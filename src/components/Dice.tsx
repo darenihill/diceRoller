@@ -333,9 +333,11 @@ const DiceComponent: React.FC<DiceProps> = ({
         aria-label={`Hold ${dieName}`}
         title={dice.held ? 'Release this die' : 'Hold this die'}
         // The new key builds a new button: focus moves to it, so a keyboard
-        // user isn't sent back to the top of the page (stories review 2026-12-23)
+        // user isn't sent back to the top of the page (stories review
+        // 2026-12-23). Keyboard only (a click from Enter or Space has detail
+        // 0): a mouse user's focus would keep the die's buttons showing.
         ref={(el: HTMLButtonElement | null) => { if (el && holdFocus.current) { holdFocus.current = false; el.focus({ preventScroll: true }); } }}
-        onClick={(e) => { e.stopPropagation(); holdFocus.current = document.activeElement === e.currentTarget; onReveal(); onToggleHold(dice.id); }}
+        onClick={(e) => { e.stopPropagation(); holdFocus.current = e.detail === 0 && document.activeElement === e.currentTarget; onReveal(); onToggleHold(dice.id); }}
         transition={{ layout: HOLD_FLIGHT }}
       >
         {/* Its own layout, so the lock and HELD don't stretch as the button grows */}

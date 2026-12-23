@@ -5,6 +5,8 @@ import App from '../App';
 import { Dice } from '../components/Dice';
 import { unfreezeSavesForTests } from '../hooks/useStorage';
 import { readDeleted } from '../utils/recentlyDeleted';
+import { luckSet } from '../utils/fairOdds';
+import type { RollHistoryItem } from '../hooks/useDiceState';
 import type { DiceData } from '../types';
 
 /*
@@ -52,6 +54,63 @@ describe('Dice replaced by a game keep a copy in Recently deleted', () => {
   });
 });
 
+describe('Dice that can be had back anyway leave no row', () => {
+  it('the two plain dice a first visit starts with', () => {
+    render(<App />);
+    openGames();
+    fireEvent.click(screen.getByRole('button', { name: /^Catan/ }));
+    expect(screen.getByText('Loaded Catan')).toBeInTheDocument();
+    expect(readDeleted()).toHaveLength(0);
+  });
+
+  it('a saved game of yours', () => {
+    localStorage.setItem('diceConfigs', JSON.stringify({
+      systemAutosave: { name: 'systemAutosave', config: [chore] },
+      Chores: { name: 'Chores', config: [chore] },
+    }));
+    render(<App />);
+    openGames();
+    fireEvent.click(screen.getByRole('button', { name: /^Catan/ }));
+    expect(readDeleted()).toHaveLength(0);
+  });
+});
+
+describe('Dice replaced by a History row', () => {
+  const rolled = (id: string, dice: DiceData[]): RollHistoryItem => ({
+    id, total: 3, details: ['3'], set: luckSet(dice), colors: dice.map(d => d.color), names: dice.map(d => d.name ?? ''),
+  });
+  const fire = die({ id: 'f', faces: 8, color: '#B24BF3', name: 'Fire' });
+  const ice = die({ id: 'i', faces: 10, color: '#228B22', name: 'Ice' });
+  const openHistory = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'History' }));
+  };
+  const tapRow = (n: number) =>
+    fireEvent.click(screen.getAllByRole('button', { description: /put its dice back out/ })[n]);
+
+  it('keep a hand-made die no roll holds, and Undo takes the row out', () => {
+    outLast([chore]);
+    localStorage.setItem('rollHistory', JSON.stringify([rolled('a', [fire])]));
+    render(<App />);
+    openHistory();
+    tapRow(0);
+    const rows = readDeleted();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].kind === 'dice' && rows[0].dice.map(d => d.name)).toEqual(['Chore']);
+    act(() => { fireEvent.click(screen.getByRole('button', { name: /^Undo/ })); });
+    expect(readDeleted()).toHaveLength(0);
+  });
+
+  it('but going from one History row to another stores nothing, since History still has both', () => {
+    outLast([fire]);
+    localStorage.setItem('rollHistory', JSON.stringify([rolled('b', [ice]), rolled('a', [fire])]));
+    render(<App />);
+    openHistory();
+    tapRow(0);
+    expect(readDeleted()).toHaveLength(0);
+  });
+});
+
 describe('Dice replaced by a typed roll', () => {
   const putOut = (text: string) => {
     fireEvent.change(screen.getByLabelText('Type a roll, like 2d6+3 or d20 adv'), { target: { value: text } });
@@ -66,6 +125,18 @@ describe('Dice replaced by a typed roll', () => {
     const rows = readDeleted();
     expect(rows).toHaveLength(1);
     expect(rows[0].kind === 'dice' && rows[0].dice.map(d => d.name)).toEqual(['Chore']);
+  });
+
+  it('rolling a typed roll keeps them too, and Undo takes the row out', () => {
+    localStorage.setItem('rpgMode', 'true');
+    outLast([chore]);
+    render(<App />);
+    fireEvent.change(screen.getByLabelText('Type a roll, like 2d6+3 or d20 adv'), { target: { value: 'd20' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Roll dice/ }));
+    expect(screen.getByText('Rolled 1d20')).toBeInTheDocument();
+    expect(readDeleted()).toHaveLength(1);
+    act(() => { fireEvent.click(screen.getByRole('button', { name: /^Undo/ })); });
+    expect(readDeleted()).toHaveLength(0);
   });
 
   it('but not the plain dice an earlier typed roll put out, which typing again brings back', () => {
@@ -119,6 +190,16 @@ describe('Hold from the keyboard', () => {
     const held = screen.getByRole('button', { name: 'Hold Boss' });
     expect(held).toHaveAttribute('aria-pressed', 'true');
     expect(document.activeElement).toBe(held);
+  });
+
+  it('leaves focus alone for a mouse click, so the die\'s buttons can hide again', () => {
+    const props = { onToggleHold: () => {}, onOpenSettings: () => {}, onRemove: () => {}, onReveal: () => {} };
+    const { rerender } = render(<Dice dice={die({ name: 'Boss' })} {...(props as never)} />);
+    const button = screen.getByRole('button', { name: 'Hold Boss' });
+    button.focus();
+    fireEvent.click(button, { detail: 1 });
+    rerender(<Dice dice={die({ name: 'Boss', held: true })} {...(props as never)} />);
+    expect(document.activeElement).not.toBe(screen.getByRole('button', { name: 'Hold Boss' }));
   });
 });
 

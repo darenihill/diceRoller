@@ -67,6 +67,12 @@ const THEMES = ['theme-dark', 'theme-light', 'theme-felt', 'theme-midnight'];
 /** The Undo for a list of faces added to a die, or its faces moved */
 const facesKind = (id: string) => `faces:${id}`;
 
+/** The two plain dice a first visit starts with (see "Default to 2 basic dice" below) */
+const STARTER_SIGNATURE = diceSignature([
+  { faces: 6, customFaces: [], color: '#E9EAEC', name: '' },
+  { faces: 6, customFaces: [], color: '#E9EAEC', name: '' },
+]);
+
 function App() {
   // A phone on the game table stays awake between turns
   useWakeLock();
@@ -334,14 +340,17 @@ function App() {
 
   // Dice that loading a game, a History row or a typed roll replaces also wait
   // in Recently deleted, as Clear all's do (stories review 2026-12-23). Not
-  // when they can be had back anyway: a built-in or saved game's dice, or the
-  // plain dice a typed roll put out, which typing again brings back.
+  // when they can be had back anyway: the two plain dice a first visit starts
+  // with, a built-in or saved game's dice, dice a roll still in History can put
+  // back out, or the plain dice a typed roll put out, which typing again
+  // brings back (second read 2026-12-23).
   const keepReplaced = (before: DiceData[], after: DiceData[]): string | undefined => {
     if (before.length === 0) return undefined;
     const sig = diceSignature(before);
-    if (sig === diceSignature(after)) return undefined;
+    if (sig === diceSignature(after) || sig === STARTER_SIGNATURE) return undefined;
     if (before.every(d => d.customFaces.length === 0 && d.color === TYPED_DIE_COLOR && d.name === `d${d.faces}`)) return undefined;
     if (dicePresets.some(p => diceSignature(p.dice) === sig)) return undefined;
+    if (rollHistory.some(r => { const back = diceFromHistory(r); return !!back && diceSignature(back) === sig; })) return undefined;
     if (Object.entries(savedConfigs).some(([key, c]) => key !== 'systemAutosave' && diceSignature(c.config) === sig)) return undefined;
     return addDeleted({ kind: 'dice', dice: before });
   };
@@ -385,8 +394,9 @@ function App() {
     if (landing) {
       const autosaved = getSystemAutosave();
       const mine = autosaved ? sanitizeDiceList(autosaved.config) : [];
-      // The page's own dice from this visit (a reload mid-game) keep the faces
-      // they were showing (stories review 2026-12-23)
+      // The page's own dice, out when the app last closed (a reload mid-game,
+      // or a visit back to the page), keep the faces and holds they had, as
+      // on the home page (stories review 2026-12-23)
       const same = mine.length > 0 && diceSignature(mine) === diceSignature(landing.dice);
       setDiceList(same ? mine : landing.dice);
       // Match the page either way, so a D&D visit doesn't leave RPG mode on for Catan
