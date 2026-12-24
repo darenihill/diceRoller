@@ -2,6 +2,7 @@ import React from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import App from '../App';
+import { RecentlyDeletedModal } from '../components/modals/RecentlyDeletedModal';
 import { buildBackup, restoreBackup } from '../utils/backup';
 import { addFaceImage, getFaceImages, importFaceImages, resetFaceImageCache } from '../utils/faceImages';
 import { addDeleted, deletedName, readDeleted } from '../utils/recentlyDeleted';
@@ -257,6 +258,11 @@ describe('A second open tab', () => {
     const id = addFaceImage(PNG('BBBB'))!;
     expect(Object.keys(JSON.parse(localStorage.getItem('diceFaceImages')!)).sort()).toEqual([id, 'theirs'].sort());
   });
+});
+
+it('an empty Recently deleted says replaced things wait there too', () => {
+  render(<RecentlyDeletedModal isOpen onClose={() => {}} items={[]} onRestore={() => {}} />);
+  expect(screen.getByText('Nothing here. What you delete, clear or replace waits here for 30 days.')).toBeTruthy();
 });
 
 vi.setConfig({ testTimeout: 15000 });

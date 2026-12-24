@@ -5,6 +5,8 @@ customdiceroller.com. Public app: every merge to master publishes the site.
 
 ## Next items
 
+- ~~Done 2026-12-24~~ Polish: Match the best apps (reviews/2026-12-24-ui-top-apps.md): Games and
+  Recently deleted against Apple and Google; one wording fix.
 - ~~Done 2026-12-24~~ Deep review 2026-12-24: user stories walked at 390px, the three main
   tasks step by step, STRIDE. Done when reviews/2026-12-24-stories.md, -cognitive-walk.md
   and -security.md are on master with what was found and done about it.
