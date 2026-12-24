@@ -147,6 +147,9 @@ export function usedFaceImages(extra: { customFaces: string[] }[] = []): FaceIma
  */
 export function addFaceImage(dataUrl: string, onScreen: { customFaces: string[] }[] = []): string | null {
   if (!sanitizeFaceImages({ x: dataUrl }).x) return null;
+  // Read afresh: a tab open since before another tab added a picture wrote
+  // its older list back without it (review 2026-12-24)
+  cache = null;
   dropEndedHolds();
   const id = generateId();
   // Pictures only Recently deleted still names give way to a new one
@@ -188,6 +191,7 @@ export function pruneFaceImages(onScreen: { customFaces: string[] }[] = [], onSc
  */
 export function importFaceImages(input: unknown): boolean {
   const incoming = sanitizeFaceImages(input);
+  cache = null;
   const current = read();
   const merged = sanitizeFaceImages({ ...incoming, ...Object.fromEntries(Object.entries(current).filter(([id]) => !(id in incoming))) });
   const allKept = Object.keys(merged).length === Object.keys({ ...current, ...incoming }).length;

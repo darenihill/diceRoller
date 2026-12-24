@@ -22,7 +22,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
           <li><strong>Type a roll:</strong> In RPG mode, type a roll like <code>2d6+3</code> or <code>d20 adv</code> in the box at the top, then tap Roll there or the big Roll button. Tap <em>Save this roll</em> to keep it as a button.</li>
           <li><strong>Table view:</strong> Tap Table view in the menu to show each total big, with an upside-down copy for the people across the table. Tap × to turn it off.</li>
           <li><strong>History:</strong> Tap History in the menu to see past rolls and how often each total came up.</li>
-          <li><strong>Recently deleted:</strong> Deleted a game, or cleared History or your dice? Tap Recently deleted in Games or History, then Restore. It keeps them 30 days on this device.</li>
+          <li><strong>Recently deleted:</strong> Deleted or replaced a game, cleared History, or lost dice you made? Tap Recently deleted in Games or History, then Restore. It keeps them 30 days on this device.</li>
           <li><strong>Target hit:</strong> In Customize, type the totals you want, like <code>7, 11</code>. A roll that hits one gets a 🎯.</li>
           <li><strong>Stats:</strong> In History. Your total rolls, highest roll and most played games. They stay on this device.</li>
           <li><strong>Erase everything:</strong> At the bottom of History's Stats tab. It asks first, then takes your games, History, pictures, stats, settings and Recently deleted off this phone.</li>

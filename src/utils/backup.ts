@@ -4,6 +4,7 @@
  * settings, RPG Mode and shake to roll included. Older backups, which lack the
  * newer fields, still import: what they don't carry stays as it is.
  */
+import type { DiceData } from '../types';
 import { sanitizeDiceList, sanitizeDiceScale } from './diceUtils';
 import { usedFaceImages, importFaceImages } from './faceImages';
 import { MAX_HISTORY_LENGTH } from './constants';
@@ -27,10 +28,14 @@ const readJson = <T>(key: string, fallback: T): T => {
 };
 
 /** Everything saved on this device, as one backup object */
-export function buildBackup(onScreen: { customFaces: string[] }[] = []) {
+export function buildBackup(onScreen?: DiceData[]) {
+  const { systemAutosave: lastOut, ...games } = readJson<Record<string, unknown>>(SAVED.games, {});
+  const out = onScreen ? { name: 'systemAutosave', config: onScreen } : lastOut;
   return {
     version: BACKUP_VERSION,
-    configs: readJson<Record<string, unknown>>(SAVED.games, {}),
+    // The dice out now, not the ones out when the page was last hidden
+    // (stories review 2026-12-24: a new phone never got them)
+    configs: out ? { ...games, systemAutosave: out } : games,
     defaultSet: readJson<unknown[]>(SAVED.defaultSet, []),
     rollHistory: readJson<unknown[]>(SAVED.rollHistory, []),
     theme: readItem(SAVED.theme) || 'theme-dark',
@@ -57,8 +62,11 @@ export type RestoreResult = 'ok' | 'invalid' | 'full' | 'pictures';
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
-/** Puts a backup's values back on this device; nothing is saved from a file that isn't a backup */
-export function restoreBackup(input: unknown): RestoreResult {
+/**
+ * Puts a backup's values back on this device; nothing is saved from a file that
+ * isn't a backup. `onScreen` stay out when the backup carries no dice of its own.
+ */
+export function restoreBackup(input: unknown, onScreen: DiceData[] = []): RestoreResult {
   if (!isObject(input)) return 'invalid';
   const data = input;
   // Any other JSON file (notes.json) is not a backup: it used to "import" and
@@ -81,9 +89,12 @@ export function restoreBackup(input: unknown): RestoreResult {
     // fromEntries, not configs[name] = …, so a game named __proto__ is kept
     const configs = Object.fromEntries(Object.entries(data.configs)
       .filter((pair): pair is [string, Record<string, unknown>] => isObject(pair[1]))
-      .map(([name, entry]) => [name, { ...entry, config: sanitizeDiceList(entry.config) }]));
+      .map(([name, entry]): [string, Record<string, unknown> & { config: DiceData[] }] => [name, { ...entry, config: sanitizeDiceList(entry.config) }])
+      // No dice were out when it was made: yours stay out (second read 2026-12-24)
+      .filter(([name, entry]) => name !== 'systemAutosave' || entry.config.length > 0));
     const mine = readJson<Record<string, unknown>>(SAVED.games, {});
-    keep(SAVED.games, JSON.stringify({ ...mine, ...configs }));
+    const out = onScreen.length > 0 ? { systemAutosave: { name: 'systemAutosave', config: onScreen } } : {};
+    keep(SAVED.games, JSON.stringify({ ...mine, ...out, ...configs }));
     // A game of yours with the same name as one in the backup is replaced:
     // it waits in Recently deleted, like a deleted game (security review 2026-12-22)
     Object.keys(mine).forEach((name, place) => {
