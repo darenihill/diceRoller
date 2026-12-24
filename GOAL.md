@@ -5,6 +5,9 @@ customdiceroller.com. Public app: every merge to master publishes the site.
 
 ## Next items
 
+- ~~Done 2026-12-24~~ Deep review 2026-12-24: user stories walked at 390px, the three main
+  tasks step by step, STRIDE. Done when reviews/2026-12-24-stories.md, -cognitive-walk.md
+  and -security.md are on master with what was found and done about it.
 - ~~Done 2026-12-23~~ Polish: First five seconds (reviews/2026-12-23-ui-first-look.md),
   from the same day's walk; one idea, no change.
 - ~~Done 2026-12-23~~ Deep review 2026-12-23: user stories walked at 390px, slow spots, the first five

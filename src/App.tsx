@@ -18,7 +18,7 @@ import { playRollSequence, playLandNow, scheduleLandingBuzz } from './utils/soun
 import { BUZZ_KEY, BUZZ_SHOWN_KEY, canBuzz, isBuzzLink } from './utils/buzz';
 import { celebrateNatural20 } from './utils/confetti';
 import { recordSessionStart, trackEvent, setTelemetryEnabled, setGoogleDisabled } from './utils/analytics';
-import { COMPACT_DIE_SIZE } from './utils/constants';
+import { COMPACT_DIE_SIZE, MAX_DICE_LIMIT } from './utils/constants';
 import { dicePresets, sevenNoteFor } from './utils/presets';
 import { isFirstVisit, markDieButtonsShown } from './utils/firstVisit';
 import { eraseEverything, reloadAfterErase } from './utils/erase';
@@ -72,6 +72,11 @@ const STARTER_SIGNATURE = diceSignature([
   { faces: 6, customFaces: [], color: '#E9EAEC', name: '' },
   { faces: 6, customFaces: [], color: '#E9EAEC', name: '' },
 ]);
+
+/** The saved default dice, or none when there are none or they can't be read */
+const readDefaultDice = (raw = readItem(SAVED.defaultSet)): DiceData[] => {
+  try { return raw ? sanitizeDiceList(JSON.parse(raw)) : []; } catch { return []; }
+};
 
 function App() {
   // A phone on the game table stays awake between turns
@@ -257,6 +262,16 @@ function App() {
 
   // Typed rolls kept as buttons under the Type a roll box, on this device and in backups
   const [savedRolls, setSavedRolls] = useState<SavedRoll[]>(loadSavedRolls);
+  // Another open tab saved or removed one: follow it, as games and History do,
+  // so this tab's next save doesn't write its older list over it (review 2026-12-24)
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== SAVED_ROLLS_KEY || (e.storageArea && e.storageArea !== localStorage)) return;
+      setSavedRolls(loadSavedRolls());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
   useEffect(() => {
     saveItem(SAVED_ROLLS_KEY, JSON.stringify(savedRolls));
   }, [savedRolls]);
@@ -338,7 +353,14 @@ function App() {
   const openedOverRow = useRef<string | null>(null);
   const keepOpenedOver = (dice: DiceData[]) => (openedOverRow.current ??= addDeleted({ kind: 'dice', dice }));
 
-  // Dice that loading a game, a History row or a typed roll replaces also wait
+  // Where dice can still be had back from: built-in and saved games, and rolls in History
+  const diceElsewhere = (): Partial<DiceData>[][] => [
+    ...dicePresets.map(p => p.dice),
+    ...Object.entries(savedConfigs).filter(([key]) => key !== 'systemAutosave').map(([, c]) => sanitizeDiceList(c.config)),
+    ...rollHistory.map(r => diceFromHistory(r) ?? []),
+  ];
+
+  // Dice that a game, a History row, a typed roll, a restore or a backup replaces also wait
   // in Recently deleted, as Clear all's do (stories review 2026-12-23). Not
   // when they can be had back anyway: the two plain dice a first visit starts
   // with, a built-in or saved game's dice, dice a roll still in History can put
@@ -349,10 +371,22 @@ function App() {
     const sig = diceSignature(before);
     if (sig === diceSignature(after) || sig === STARTER_SIGNATURE) return undefined;
     if (before.every(d => d.customFaces.length === 0 && d.color === TYPED_DIE_COLOR && d.name === `d${d.faces}`)) return undefined;
-    if (dicePresets.some(p => diceSignature(p.dice) === sig)) return undefined;
-    if (rollHistory.some(r => { const back = diceFromHistory(r); return !!back && diceSignature(back) === sig; })) return undefined;
-    if (Object.entries(savedConfigs).some(([key, c]) => key !== 'systemAutosave' && diceSignature(c.config) === sig)) return undefined;
+    if (diceElsewhere().some(dice => diceSignature(dice) === sig)) return undefined;
     return addDeleted({ kind: 'dice', dice: before });
+  };
+  // A die taken off with its own faces waits there too, unless the same die is
+  // still out, in a game or in a roll History holds. A plain die is one tap on
+  // +, so it leaves no row (stories review 2026-12-24). It waits without its
+  // photos, which leave the phone once Undo ends (owner, 2026-11-10), so a die
+  // with nothing but photos leaves no row either.
+  const keepRemovedDie = (die: DiceData): string | undefined => {
+    if (die.customFaces.length === 0) return undefined;
+    const sig = diceSignature([die]);
+    const same = (d: Partial<DiceData>) => diceSignature([d]) === sig;
+    if (diceList.some(d => d.id !== die.id && same(d)) || diceElsewhere().some(dice => dice.some(same))) return undefined;
+    const [kept] = withoutFaceImages([die]);
+    if (kept.customFaces.every(f => !parseFaceContent(f).content.trim())) return undefined;
+    return addDeleted({ kind: 'die', die: kept });
   };
 
   // Load shared config from URL, default set, or autosave on mount & record session telemetry
@@ -657,6 +691,9 @@ function App() {
     const name = mode === 'keepBoth' || (mode === 'new' && userSaveNames.includes(typed))
       ? nextFreeSaveName(typed, userSaveNames)
       : typed;
+    const old = mode === 'replace' ? savedConfigs[name] : undefined;
+    const place = Object.keys(savedConfigs).indexOf(name);
+    const loadedBefore = loadedSet;
     // Storage refused it: the storage-full message is up, so no "Saved"
     // (code review 2026-11-28)
     if (!saveConfig(name, diceList)) {
@@ -667,7 +704,18 @@ function App() {
     setLoadedSet({ name, signature: diceSignature(diceList) });
     // The save's name is the user's own text, so only the dice count goes to analytics
     trackEvent('preset_saved', { diceCount: diceList.length });
-    showToast(name === typed ? (mode === 'replace' ? `Replaced ${name}` : 'Saved') : `Saved as ${name}`);
+    const oldDice = old ? sanitizeDiceList(old.config) : [];
+    if (oldDice.length > 0 && diceSignature(oldDice) !== diceSignature(diceList)) {
+      // The game it replaced gets Undo, then waits in Recently deleted, as a
+      // deleted one does: it was gone for good (stories review 2026-12-24)
+      const row = addDeleted({ kind: 'game', name, config: oldDice, place });
+      offerUndo(`Replaced ${name}`, () => {
+        if (!saveConfig(name, oldDice)) return null;
+        removeDeleted(row);
+        setLoadedSet(loadedBefore);
+        lightUp([name]);
+      }, { back: `Old ${name} is back`, deletedIds: [row] });
+    } else showToast(name === typed ? (mode === 'replace' ? `Replaced ${name}` : 'Saved') : `Saved as ${name}`);
     setSaveName('');
     setSavePromptOpen(false);
   };
@@ -731,10 +779,12 @@ function App() {
     setMenuOpen(false);
     // A refused save shows the storage-full message instead of offering Undo
     if (!saveItem(SAVED.defaultSet, JSON.stringify(diceList))) return;
+    const row = keepReplaced(readDefaultDice(previous), diceList);
     offerUndo('Default dice set', () => {
+      if (row) removeDeleted(row);
       if (previous === null) { try { localStorage.removeItem(SAVED.defaultSet); } catch { /* storage blocked */ } }
       else saveItem(SAVED.defaultSet, previous);
-    }, { back: previous === null ? 'No default dice again' : 'Old default dice are back' });
+    }, { back: previous === null ? 'No default dice again' : 'Old default dice are back', deletedIds: row ? [row] : [] });
   };
 
   // Clear all needs no confirm: Undo brings every die back, then Recently deleted keeps them
@@ -764,8 +814,10 @@ function App() {
     removeDice(id);
     // Its buttons go with it, and don't come back if it is undone
     if (revealedDiceId === id) setRevealedDiceId(null);
+    const row = keepRemovedDie(die);
     // A second die removed while the bar is up joins the same Undo
-    offerUndo(`Removed ${dieLabel(die)}`, () => { insertDiceAt(die, index); lightUp([die.id]); }, {
+    offerUndo(`Removed ${dieLabel(die)}`, () => { if (row) removeDeleted(row); insertDiceAt(die, index); lightUp([die.id]); }, {
+      deletedIds: row ? [row] : [],
       kind: 'die', many: n => ({ message: `Removed ${n} dice`, back: `${n} dice are back` }),
     });
   };
@@ -815,6 +867,18 @@ function App() {
       showToast(left.length === 0 ? back
         : count === 0 ? 'History is full. Clear it first, then restore these'
         : `${back}. History is full, so ${left.length} stay${left.length === 1 ? 's' : ''} here`);
+    } else if (item.kind === 'die') {
+      // One die joins the ones out now, as its Undo would have put it back
+      if (diceList.length >= MAX_DICE_LIMIT) {
+        showToast(`You can have up to ${MAX_DICE_LIMIT} dice. Remove one, then restore this`);
+        return;
+      }
+      const die = { ...item.die, id: generateId(), held: false };
+      insertDiceAt(die, diceList.length);
+      lightUp([die.id]);
+      removeDeleted(item.id);
+      setModalOpen(null);
+      showToast(`${deletedName(item)} is back`);
     } else {
       // The dice go back out in place of the ones there now, with Undo, as loading a game does
       const before = diceList;
@@ -822,7 +886,9 @@ function App() {
       bringBackDice(dice);
       removeDeleted(item.id);
       setModalOpen(null);
-      if (before.length > 0) offerUndo(`Put back ${deletedName(item)}`, () => { bringBackDice(before); returnDeleted(item); }, { back: 'Your dice are back' });
+      // The ones they replace wait there in turn (stories review 2026-12-24)
+      const row = keepReplaced(before, dice);
+      if (before.length > 0) offerUndo(`Put back ${deletedName(item)}`, () => { if (row) removeDeleted(row); bringBackDice(before); returnDeleted(item); }, { back: 'Your dice are back', deletedIds: row ? [row] : [] });
       else showToast(`${dice.length} ${dice.length === 1 ? 'die is' : 'dice are'} back`);
     }
   };
@@ -1010,7 +1076,9 @@ function App() {
     const reader = new FileReader();
     reader.onload = (event) => {
       try {
-        const result = restoreBackup(JSON.parse(event.target?.result as string));
+        const onScreen = latestDiceRef.current;
+        const oldDefault = readDefaultDice();
+        const result = restoreBackup(JSON.parse(event.target?.result as string), onScreen);
         if (result === 'invalid') {
           showToast("That file isn't a Dice Roller backup");
           return;
@@ -1020,6 +1088,13 @@ function App() {
         // From here the backup is what's saved; this page must not save over it
         freezeSaves();
         importedBackupRef.current = true;
+        // An Undo still up would write over the backup, or be lost in the reload
+        // while its Recently deleted row goes (second read 2026-12-24)
+        dismissUndo();
+        // The dice out now and the default dice the backup replaced wait in
+        // Recently deleted, as its games and rolls do (stories review 2026-12-24)
+        if (diceSignature(oldDefault) !== diceSignature(onScreen)) keepReplaced(oldDefault, readDefaultDice());
+        keepReplaced(onScreen, sanitizeDiceList(getSystemAutosave()?.config));
         if (result === 'pictures') {
           showToast("Backup imported, but some pictures didn't fit on this device. Reloading…");
           setTimeout(() => window.location.reload(), 1500);
