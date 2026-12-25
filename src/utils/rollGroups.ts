@@ -1,5 +1,6 @@
 import type { DiceData } from '../types';
 import type { RollHistoryItem } from '../hooks/useDiceState';
+import { faceScores } from './diceUtils';
 
 /**
  * Rolls sorted by game: which dice made them, by faces only. Colors, names,
@@ -85,4 +86,21 @@ export function recentGroups(history: RollHistoryItem[], currentKey: string | nu
 /** The name to show for a game in the log */
 export function groupLabel(history: RollHistoryItem[], key: string): string {
   return history.find(i => i.game && gameKeyOf(i) === key)?.game ?? diceSummary(key);
+}
+
+/** A roll of dice with words and no numbers: its 0 is a score nobody rolled,
+ *  so History leaves it out, as Roll and Frequency do (fresh eyes, 2026-12-25).
+ *  A whole roll saved before dice were recorded keeps its total. */
+export function hasNoTotal(item: RollHistoryItem): boolean {
+  if (item.total !== 0 || item.modifier) return false;
+  if (item.single) {
+    // "Who pays: Sam"; a face that counts as a number ends "(0)"
+    const line = item.details[0] ?? '';
+    const face = line.slice(line.lastIndexOf(': ') + (line.includes(': ') ? 2 : 0)).trim();
+    return face !== '' && !/\d\)?$/.test(face);
+  }
+  const key = gameKeyOf(item);
+  if (!key) return false;
+  const dice = (JSON.parse(key) as string[]).map(s => JSON.parse(s) as Die);
+  return dice.every(([, custom]) => custom.length > 0 && !custom.some(faceScores));
 }

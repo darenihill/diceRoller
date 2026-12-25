@@ -1,8 +1,8 @@
 /**
  * Recently deleted (app standard 2, "get it back later"): a deleted game, a
- * cleared History and dice that were cleared, replaced or removed (a die with
- * its own faces) wait here for 30 days, so
- * they can still come back once the Undo bar has gone. Kept on this phone
+ * cleared History, a removed saved roll and dice that were cleared, replaced
+ * or removed (a die with its own faces) wait here for 30 days, so they can
+ * still come back once the Undo bar has gone. Kept on this phone
  * only: it stays out of backups, and Erase everything takes it too.
  */
 import { useSyncExternalStore } from 'react';
@@ -12,6 +12,7 @@ import { readItem, removeItem, saveQuietly, whenFull } from './safeStorage';
 import { MAX_HISTORY_LENGTH } from './constants';
 import { faceLabel, generateId, parseFaceContent, sanitizeDiceList } from './diceUtils';
 import { suggestSaveName } from './setName';
+import { sanitizeSavedRolls } from './savedRolls';
 
 export const RECENTLY_DELETED_KEY = 'recentlyDeleted';
 export const KEEP_DAYS = 30;
@@ -28,8 +29,11 @@ export type DeletedThing =
   | { kind: 'rolls'; rolls: RollHistoryItem[]; game?: string }
   /** Dice that were cleared, or replaced by other dice */
   | { kind: 'dice'; dice: DiceData[] }
-  /** One die with its own faces, removed from the dice */
-  | { kind: 'die'; die: DiceData };
+  /** One die with its own faces: removed from the dice, or as it was before
+      a new number of faces replaced them all (`faces`) */
+  | { kind: 'die'; die: DiceData; faces?: true }
+  /** A roll kept as a button in RPG mode, and its place in the row */
+  | { kind: 'savedRoll'; name: string; text: string; place: number };
 export type DeletedItem = DeletedThing & { id: string; at: number };
 
 /** Well-formed rows only, with what is in them checked as a saved game or History is */
@@ -37,7 +41,7 @@ function sanitize(input: unknown): DeletedItem[] {
   if (!Array.isArray(input)) return [];
   return input.slice(0, MAX_DELETED).flatMap((raw): DeletedItem[] => {
     if (!raw || typeof raw !== 'object') return [];
-    const { id, at, kind, name, config, place, rolls, game, dice, die } = raw as Record<string, unknown>;
+    const { id, at, kind, name, config, place, rolls, game, dice, die, faces, text } = raw as Record<string, unknown>;
     if (typeof id !== 'string' || typeof at !== 'number' || !Number.isFinite(at)) return [];
     if (kind === 'game' && typeof name === 'string') {
       const kept = sanitizeDiceList(config);
@@ -53,7 +57,11 @@ function sanitize(input: unknown): DeletedItem[] {
     }
     if (kind === 'die') {
       const [kept] = sanitizeDiceList([die]);
-      return kept ? [{ id, at, kind, die: kept }] : [];
+      return kept ? [{ id, at, kind, die: kept, ...(faces === true ? { faces } : {}) }] : [];
+    }
+    if (kind === 'savedRoll') {
+      const [kept] = sanitizeSavedRolls([{ name, text }]);
+      return kept ? [{ id, at, kind, ...kept, place: typeof place === 'number' ? place : 0 }] : [];
     }
     return [];
   });
@@ -158,6 +166,7 @@ export const rollsLabel = (n: number, game?: string) => `${n} ${game ? `${game} 
 export function deletedName(item: DeletedThing): string {
   if (item.kind === 'game') return item.name;
   if (item.kind === 'rolls') return rollsLabel(item.rolls.length, item.game);
+  if (item.kind === 'savedRoll') return item.name;
   if (item.kind === 'dice') return suggestSaveName(item.dice, null, []);
   // A die with no name goes by its first faces: "Dishes, Trash, Vacuum…"
   const words = item.die.customFaces.map(f => faceLabel(parseFaceContent(f).content)).filter(Boolean);
@@ -165,7 +174,11 @@ export function deletedName(item: DeletedThing): string {
 }
 
 /** Where it was */
-export const DELETED_FROM = { game: 'Game', rolls: 'History', dice: 'Dice', die: 'Removed die' } as const;
+export function deletedFrom(item: DeletedThing): string {
+  if (item.kind === 'die') return item.faces ? 'Replaced faces' : 'Removed die';
+  if (item.kind === 'savedRoll') return item.name === item.text ? 'Saved roll' : `Saved roll ${item.text}`;
+  return { game: 'Game', rolls: 'History', dice: 'Dice' }[item.kind];
+}
 
 /** "Just now", "5 minutes ago", "12 days ago" */
 export function timeAgo(at: number, now: number): string {

@@ -56,7 +56,7 @@ describe('The question counts what goes', () => {
     expect(eraseQuestion({ games: 1, rolls: 1, pictures: 1, stats: false, deleted: 0 })).toBe("Erase 1 game, 1 roll and 1 picture? This can't be undone.");
     expect(eraseQuestion({ games: 0, rolls: 2, pictures: 0, stats: true, deleted: 0 })).toBe("Erase 2 rolls and your stats? This can't be undone.");
     expect(eraseQuestion({ games: 0, rolls: 0, pictures: 0, stats: true, deleted: 0 })).toBe("Erase your stats? This can't be undone.");
-    expect(eraseQuestion({ games: 0, rolls: 0, pictures: 0, stats: false, deleted: 0 })).toBe("Erase everything saved on this phone? This can't be undone.");
+    expect(eraseQuestion({ games: 0, rolls: 0, pictures: 0, stats: false, deleted: 0 })).toBe("Erase everything saved on this device? This can't be undone.");
     expect(eraseQuestion({ games: 1, rolls: 0, pictures: 0, stats: true, deleted: 2 })).toBe("Erase 1 game, 2 recently deleted items and your stats? This can't be undone.");
     expect(eraseQuestion({ games: 1200, rolls: 0, pictures: 0, stats: false, deleted: 0 })).toBe("Erase 1,200 games? This can't be undone.");
   });
@@ -71,7 +71,7 @@ describe('The question counts what goes', () => {
 describe('History\'s Stats tab', () => {
   it('ends with the new line and an outlined Erase everything button in words', () => {
     StatsTab({ onEraseEverything: () => {} });
-    expect(screen.getByText('Your games, History, pictures and these stats stay on this phone.')).toBeInTheDocument();
+    expect(screen.getByText('Your games, History, pictures and these stats stay on this device.')).toBeInTheDocument();
     const button = screen.getByRole('button', { name: 'Erase everything' });
     expect(button.className).toMatch(/eraseEverything/);
     const css = readFileSync(resolve(__dirname, '../components/modals/Modals.module.css'), 'utf8');
@@ -171,7 +171,7 @@ describe('Words and Help', () => {
   it('Help has one line about it', () => {
     render(<HelpModal isOpen onClose={() => {}} />);
     const lines = screen.getAllByRole('listitem').map(li => li.textContent ?? '').filter(t => /Erase everything/.test(t));
-    expect(lines).toEqual(['Erase everything: At the bottom of History\'s Stats tab. It asks first, then takes your games, History, pictures, stats, settings and Recently deleted off this phone.']);
+    expect(lines).toEqual(['Erase everything: At the bottom of History\'s Stats tab. It asks first, then takes your games, History, pictures, stats, settings and Recently deleted off this device.']);
   });
 });
 

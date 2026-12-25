@@ -3,7 +3,7 @@ import { Modal } from '../Modal';
 import type { RollHistoryItem, RollAdvantageMode } from '../../hooks/useDiceState';
 import type { DiceData } from '../../types';
 import { fairOdds, luckRows, furthestFromFair, luckSet } from '../../utils/fairOdds';
-import { gameKeyFor, gameKeyOf, recentGroups, groupLabel, diceSummary } from '../../utils/rollGroups';
+import { gameKeyFor, gameKeyOf, recentGroups, groupLabel, diceSummary, hasNoTotal } from '../../utils/rollGroups';
 import { canReuse } from '../../utils/historyReuse';
 import { historyTiles, historySubtitle } from '../../utils/historyTiles';
 import { getContrastColor, faceNumericValue } from '../../utils/diceUtils';
@@ -178,7 +178,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="History" header={tabsHeader}>
+    <Modal isOpen={isOpen} onClose={onClose} title="History" header={tabsHeader} steady>
       {tab !== 'stats' && rollHistory.length === 0 ? (
         <div className={modalStyles.emptyHistory}>
           <p>No rolls yet. Each roll shows here.</p>
@@ -210,7 +210,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
             <div className={styles.historyList}>
               <h3 className={modalStyles.sectionHeader}>Rolls ({rollHistory.length})</h3>
               {reusable.size > 0 && (<>
-                <p id={`${tabsId}-reuse`} className={modalStyles.toggleDesc} style={{ margin: '0 0 4px' }}>Tap a roll to put its dice back out.</p>
+                <p id={`${tabsId}-reuse`} className={modalStyles.toggleDesc} style={{ margin: '0 0 4px' }}>Tap a roll to put its dice back out, ready to roll again.</p>
                 <span id={`${tabsId}-retype`} className={styles.srOnly}>Puts this typed roll back in the roll box.</span>
               </>)}
               {rollHistory.map((roll, i) => (
@@ -245,7 +245,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
                       <span className={styles.srOnly}>{roll.details.join(', ')}</span>
                     </span>
                     <span className={styles.historyTotal}>
-                      <span className={styles.srOnly}>Total </span>{roll.total}
+                      {!hasNoTotal(roll) && <><span className={styles.srOnly}>Total </span>{roll.total}</>}
                       {roll.modifier !== undefined && roll.modifier !== 0 && (
                         <span className={styles.historyMath}>{roll.total - roll.modifier} {roll.modifier > 0 ? '+' : '−'} {Math.abs(roll.modifier)}</span>
                       )}

@@ -334,11 +334,18 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
   /** Every face its own color; a plain numbered die becomes faces 1..n first */
   const colourAllFaces = () => {
     const customFaces = colourEveryFace(dice.faces, dice.customFaces);
+    // A second tap changes nothing, and its Undo would replace the one that
+    // still brings the picked colors back (second read, 2026-12-25)
+    if (customFaces.length === dice.customFaces.length && customFaces.every((f, i) => f === dice.customFaces[i])) return;
     // A plain die keeps showing the number it last rolled
     const keepShown = dice.customFaces.length === 0
       ? { currentFaceIndex: Math.min(Math.max(dice.numberValue, 1), customFaces.length) - 1 }
       : {};
     onUpdate(dice.id, { customFaces, ...keepShown });
+    // It paints over colors picked one by one, and gives a plain die faces of
+    // its own, so it has Undo (heuristics review 2026-12-25)
+    const before = dice.customFaces;
+    onNote?.('Colored every face', () => ({ customFaces: before }));
   };
 
   // Two tabs in the title bar: Dice Settings and Custom faces (owner, 2026-11-02)
@@ -503,6 +510,11 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                         setColourPinnedFor(dice.id);
                         // Icons or Text stay open, now changing this face; otherwise Color opens
                         setOpenPanel(p => (p === 'icons' || p === 'text' ? p : 'color'));
+                        // Below a long list, Icons or Text changed out of sight, so the
+                        // tap seemed to do nothing (fresh eyes, 2026-12-25)
+                        if (openPanel === 'icons' || openPanel === 'text') {
+                          requestAnimationFrame(() => document.getElementById(`${fieldId}-panel-${openPanel}`)?.scrollIntoView?.({ block: 'nearest' }));
+                        }
                       }}
                       aria-pressed={i === activeFace}
                       aria-label={`Face ${i + 1}: ${[parts.icon, parts.text].filter(Boolean).join(' ')}${picture ? ', picture' : ''}`}
@@ -684,7 +696,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                   onChange={(e) => setCustomInput(e.target.value)}
                   onKeyDown={(e) => { if(e.key === 'Enter') addCustomFace(customInput); }}
                   onPaste={handleListPaste}
-                  placeholder="New face text"
+                  placeholder="Like Sam, Ana, Max"
                   aria-label="Custom face text"
                   autoComplete="off"
                   className={styles.inputField}

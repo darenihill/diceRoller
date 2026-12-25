@@ -20,9 +20,13 @@ interface ModalProps {
       dialog places its own DialogNotice above its buttons, or 'none' for a
       panel that asks first, which never shows beside an Undo */
   notice?: 'bottom' | 'inside' | 'none';
+  /** One height whatever is in it, for a dialog with tabs: when each tab had
+      its own, the tabs moved under the finger, and a tap where one had been
+      landed outside and closed the dialog (fresh eyes, 2026-12-25) */
+  steady?: boolean;
 }
 
-export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, header, children, notice = 'bottom' }) => {
+export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, header, children, notice = 'bottom', steady = false }) => {
   const panelRef = useRef<HTMLDivElement>(null);
   // Phone Back closes the dialog instead of leaving the app
   useBackToClose(isOpen, onClose);
@@ -91,7 +95,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, header, ch
   }, [isOpen]);
 
   const phone = usePhoneWidth();
-  const keyboard = useKeyboardInset(isOpen && phone);
+  const keyboard = useKeyboardInset(isOpen);
 
   // When the phone keyboard comes up, keep the text box being typed in in sight
   useEffect(() => {
@@ -110,7 +114,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, header, ch
           onClick={onClose}
           style={keyboard ? ({ '--keyboard': `${keyboard}px` } as React.CSSProperties) : undefined}
         >
-          <ModalPanel panelRef={panelRef} phone={phone} title={title} header={header} onClose={onClose} notice={notice}>
+          <ModalPanel panelRef={panelRef} phone={phone} title={title} header={header} onClose={onClose} notice={notice} steady={steady}>
             {children}
           </ModalPanel>
         </div>
@@ -127,6 +131,7 @@ interface PanelProps {
   onClose: () => void;
   children: React.ReactNode;
   notice: ModalProps['notice'];
+  steady: boolean;
 }
 
 /**
@@ -137,7 +142,7 @@ interface PanelProps {
  * sheet does. It mounts fresh on each open, so a drag never carries over.
  * On a computer it stays the box in the middle.
  */
-const ModalPanel: React.FC<PanelProps> = ({ panelRef, phone, title, header, onClose, children, notice }) => {
+const ModalPanel: React.FC<PanelProps> = ({ panelRef, phone, title, header, onClose, children, notice, steady }) => {
   const sheet = useSheetDrag(phone ? onClose : undefined);
   // Undo and Restore go as they are pressed, and focus fell to the page behind.
   // It goes to the dialog instead, so the next Tab stays in it
@@ -160,7 +165,7 @@ const ModalPanel: React.FC<PanelProps> = ({ panelRef, phone, title, header, onCl
   return (
     <motion.div
       ref={panelRef}
-      className={`${styles.modal} ${phone ? styles.sheet : ''} ${sheet.dragging ? styles.dragging : ''} md-card`}
+      className={`${styles.modal} ${phone ? styles.sheet : ''} ${sheet.dragging ? styles.dragging : ''} ${steady ? styles.steady : ''} md-card`}
       role="dialog"
       aria-modal="true"
       aria-label={title}
