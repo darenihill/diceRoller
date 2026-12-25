@@ -7,7 +7,7 @@ import { useStorage, freezeSaves } from './hooks/useStorage';
 import { Dice, type GlideOrigin } from './components/Dice';
 import { ActionBar } from './components/ActionBar';
 import { TypeRollBox } from './components/TypeRollBox';
-import { loadSavedRolls, withSavedRoll, SAVED_ROLLS_KEY, MAX_SAVED_ROLLS, type SavedRoll } from './utils/savedRolls';
+import { loadSavedRolls, withSavedRoll, insertSavedRoll, nextFreeRollName, SAVED_ROLLS_KEY, MAX_SAVED_ROLLS, type SavedRoll } from './utils/savedRolls';
 import { TYPED_DIE_COLOR, parseRollNotation, type TypedRoll } from './utils/rollNotation';
 import { SidebarMenu } from './components/SidebarMenu';
 import { DiceSettingsModal } from './components/DiceSettingsModal';
@@ -167,7 +167,7 @@ function App() {
     return () => observer.disconnect();
   }, []);
 
-  const { savedConfigs, saveConfig, deleteConfig, restoreConfig, getSystemAutosave } = useStorage();
+  const { savedConfigs, saveConfig, autosaveDice, deleteConfig, restoreConfig, getSystemAutosave } = useStorage();
 
   const [menuOpen, setMenuOpen] = useState(false);
   // The Add D&D Die menu; the Undo bar steps aside for it too (review 2026-11-06)
@@ -379,19 +379,31 @@ function App() {
   // +, so it leaves no row (stories review 2026-12-24). It waits without its
   // photos, which leave the phone once Undo ends (owner, 2026-11-10), so a die
   // with nothing but photos leaves no row either.
-  const keepRemovedDie = (die: DiceData): string | undefined => {
+  // Its faces, all replaced at once by a new number of faces, wait the same way
+  // (stories review 2026-12-25)
+  const keepRemovedDie = (die: DiceData, faces = false): string | undefined => {
     if (die.customFaces.length === 0) return undefined;
     const sig = diceSignature([die]);
     const same = (d: Partial<DiceData>) => diceSignature([d]) === sig;
     if (diceList.some(d => d.id !== die.id && same(d)) || diceElsewhere().some(dice => dice.some(same))) return undefined;
     const [kept] = withoutFaceImages([die]);
     if (kept.customFaces.every(f => !parseFaceContent(f).content.trim())) return undefined;
-    return addDeleted({ kind: 'die', die: kept });
+    return addDeleted({ kind: 'die', die: kept, ...(faces ? { faces } : {}) });
   };
 
   // Load shared config from URL, default set, or autosave on mount & record session telemetry
   useEffect(() => {
     recordSessionStart();
+
+    // A saved game that is out when the app opens says its name again, as a
+    // built-in one does: its label went after a reload with the same dice
+    // still out (fresh eyes, 2026-12-25)
+    const nameOpened = (dice: DiceData[]) => {
+      const signature = diceSignature(dice);
+      const name = Object.keys(savedConfigs).find(n => n !== 'systemAutosave'
+        && diceSignature(sanitizeDiceList(savedConfigs[n].config)) === signature);
+      if (name && !currentSetName(dice, null)) setLoadedSet({ name, signature });
+    };
 
     if (buzzLinkOpened) {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -461,6 +473,7 @@ function App() {
           const autosaved = getSystemAutosave();
           const last = autosaved ? sanitizeDiceList(autosaved.config) : [];
           setDiceList(parsed);
+          nameOpened(parsed);
           if (last.length > 0 && diceSignature(last) !== diceSignature(parsed)) {
             // The dice from last time also wait in Recently deleted: an edit
             // was gone for good once the bar went (review 2026-12-22)
@@ -479,6 +492,7 @@ function App() {
       const restored = sanitizeDiceList(autosave.config);
       if (restored.length > 0) {
         setDiceList(restored);
+        nameOpened(restored);
         return;
       }
     }
@@ -559,6 +573,29 @@ function App() {
       document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [diceList, saveConfig]);
+
+  // A photo on dice or faces just taken away stays while an Undo can bring it
+  // back. The saved dice named it until the page closed; now they are saved
+  // again at once, and a picture added meanwhile let it go (second read, 2026-12-25)
+  const diceBefore = useRef(diceList);
+  useEffect(() => {
+    const before = diceBefore.current;
+    diceBefore.current = diceList;
+    if (before === diceList || (undoOffer === null && editingDiceId === null)) return;
+    const pictures = (dice: DiceData[]) => dice.flatMap(d => d.customFaces.map(f => parseFaceContent(f).image)).filter((id): id is string => !!id);
+    const now = new Set(pictures(diceList));
+    // Let go by releaseFaceImageHolds once the bar is gone, however long it was up
+    pictures(before).filter(id => !now.has(id)).forEach(id => holdFaceImageForUndo(id, Infinity));
+  }, [diceList, undoOffer, editingDiceId]);
+
+  // And a moment after each change: a phone that dies or a tab that crashes
+  // sends no such event, so a die just built was gone (stories review 2026-12-25)
+  const openedWith = useRef(diceList);
+  useEffect(() => {
+    if (diceList === openedWith.current || isRolling) return;
+    const timer = window.setTimeout(() => autosaveDice(diceList), 400);
+    return () => window.clearTimeout(timer);
+  }, [diceList, isRolling, autosaveDice]);
 
   // Derived state
   const heldCount = diceList.filter(d => d.held).length;
@@ -867,6 +904,16 @@ function App() {
       showToast(left.length === 0 ? back
         : count === 0 ? 'History is full. Clear it first, then restore these'
         : `${back}. History is full, so ${left.length} stay${left.length === 1 ? 's' : ''} here`);
+    } else if (item.kind === 'savedRoll') {
+      if (savedRolls.length >= MAX_SAVED_ROLLS) {
+        showToast(`You can keep ${MAX_SAVED_ROLLS} saved rolls. Remove one, then restore this`);
+        return;
+      }
+      // A roll saved under its name since keeps it, and this one takes the next free name
+      const back = nextFreeRollName(item.name, savedRolls.map(r => r.name));
+      setSavedRolls(list => insertSavedRoll(list, { name: back, text: item.text }, item.place));
+      removeDeleted(item.id);
+      showToast(`${back === item.name ? `${back} is back` : `Back as ${back}`}${rpgMode ? '' : ', in RPG mode'}`);
     } else if (item.kind === 'die') {
       // One die joins the ones out now, as its Undo would have put it back
       if (diceList.length >= MAX_DICE_LIMIT) {
@@ -902,8 +949,15 @@ function App() {
     if (die && updates.customFaces) {
       // Same number of faces: a face was edited in place (its words or icon), not lost
       const sameCount = updates.customFaces.length === die.customFaces.length;
-      const kept = new Set(updates.customFaces.map(f => parseFaceContent(f).content));
-      const lost = sameCount ? [] : die.customFaces.filter(f => !kept.has(parseFaceContent(f).content));
+      // Counted, not only looked up: removing one of two "Pizza" faces is a
+      // remove too, and it had no Undo (fresh eyes, 2026-12-25)
+      const left = updates.customFaces.map(f => parseFaceContent(f).content);
+      const lost = sameCount ? [] : die.customFaces.filter(f => {
+        const at = left.indexOf(parseFaceContent(f).content);
+        if (at === -1) return true;
+        left.splice(at, 1);
+        return false;
+      });
       // A picture taken off a face is a remove too (standard 2): the photo stays
       // on this device until another picture is added, so Undo can put it back
       const picturesAfter = new Set(updates.customFaces.map(f => parseFaceContent(f).image).filter(Boolean));
@@ -916,9 +970,11 @@ function App() {
         offerUndo('Removed picture', () => updateDice(id, before), { back: 'Picture is back' });
       } else if (lost.length > 0) {
         const before = { faces: die.faces, customFaces: die.customFaces, currentFaceIndex: die.currentFaceIndex };
+        const row = lost.length > 1 || updates.faces !== undefined ? keepRemovedDie(die, true) : undefined;
         offerUndo(
           lost.length === 1 ? `Removed face ${parseFaceContent(lost[0]).content}` : `Replaced ${lost.length} faces`,
-          () => updateDice(id, before),
+          () => { if (row) removeDeleted(row); updateDice(id, before); },
+          { deletedIds: row ? [row] : [] },
         );
       }
     }
@@ -1197,24 +1253,29 @@ function App() {
     // losing the old one silently (standard 2; review 2026-11-14)
     const replaced = savedRolls.find(r => r.name === roll.name);
     if (replaced && replaced.text !== roll.text) {
-      offerUndo(`Replaced ${roll.name} (was ${replaced.text})`, () => setSavedRolls(list => withSavedRoll(list, replaced)));
+      // Then the old one waits in Recently deleted, as a replaced game does (stories review 2026-12-25)
+      const row = addDeleted({ kind: 'savedRoll', ...replaced, place: savedRolls.indexOf(replaced) });
+      offerUndo(`Replaced ${roll.name} (was ${replaced.text})`, () => {
+        removeDeleted(row);
+        setSavedRolls(list => withSavedRoll(list, replaced));
+      }, { deletedIds: [row] });
       return;
     }
     showToast(`Saved ${roll.name}`);
   };
 
-  // Removing a saved roll offers Undo, which puts it back in its place
+  // Removing a saved roll offers Undo, which puts it back in its place; then
+  // it waits in Recently deleted (stories review 2026-12-25)
   const handleRemoveSavedRoll = (name: string) => {
     const index = savedRolls.findIndex(r => r.name === name);
     if (index < 0) return;
     const removed = savedRolls[index];
     setSavedRolls(list => list.filter(r => r.name !== name));
-    offerUndo(`Removed ${name}`, () => setSavedRolls(list => {
-      if (list.some(r => r.name === removed.name)) return list;
-      const next = [...list];
-      next.splice(Math.min(index, next.length), 0, removed);
-      return next;
-    }));
+    const row = addDeleted({ kind: 'savedRoll', ...removed, place: index });
+    offerUndo(`Removed ${name}`, () => {
+      removeDeleted(row);
+      setSavedRolls(list => insertSavedRoll(list, removed, index));
+    }, { deletedIds: [row] });
   };
 
   /** Sound plays the rattle, thud and buzz; with sound off, Buzz when dice land still buzzes */

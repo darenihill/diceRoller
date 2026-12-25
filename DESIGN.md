@@ -77,7 +77,7 @@ these words; `src/test/oneName.test.tsx` checks the main ones.
 | Frequency (how often each total came up) | Luck Meter, chart |
 | clear (empty a list) | delete all, wipe |
 | delete (a saved game) | remove |
-| Recently deleted (deleted or replaced games, cleared rolls, and dice cleared, replaced or removed, kept 30 days), with Restore | trash, bin, archive |
+| Recently deleted (deleted or replaced games, cleared rolls, removed or replaced saved rolls, and dice cleared, replaced or removed or with all their faces replaced, kept 30 days), with Restore | trash, bin, archive |
 | remove (one die, face or picture) | delete, clear |
 | erase (everything on this phone: Erase everything, Erase all; owner, 2026-11-10) | wipe, reset, delete all |
 | default dice | startup dice, usual dice |

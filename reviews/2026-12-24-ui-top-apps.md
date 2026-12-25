@@ -23,7 +23,7 @@ branch. Screenshots are in the project files under
 |---|---|---|
 | Open Games | Your games first, then Popular games, two to a row (`before-1-games-top.png`) | Matches: your own things come first |
 | Load one | One tap on the name; the bin is its own 48 px target | Matches |
-| Find Recently deleted | At the bottom of Games, below 17 popular games (`before-2-games-bottom.png`); History has it too | Matches: a trash is a place you go to on purpose |
+| Find Recently deleted | At the bottom of Games, below 17 popular games (`before-2-games-bottom.png`); History has it too while cleared rolls wait there | Matches: a trash is a place you go to on purpose |
 | Read a row | Name, what it was, how long ago (`before-3-deleted.png`) | Close: Photos says how long is left, ours how long ago. A row "29 days ago" goes tomorrow without saying so. Idea below |
 | Restore | The die comes back lit, and "Dinner is back" shows (`before-4-restored.png`) | Matches: you see where it went |
 

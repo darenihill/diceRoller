@@ -50,7 +50,7 @@ export const SaveDialog: React.FC<SaveDialogProps> = ({
           value={saveName} 
           onChange={(e) => onChangeSaveName(e.target.value)}
           className={modalStyles.formInput}
-          aria-describedby={taken ? 'save-name-taken' : undefined}
+          aria-describedby={taken ? 'save-name-taken' : trimmed ? undefined : 'save-name-needed'}
           onKeyDown={(e) => {
             if (e.key !== 'Enter') return;
             // Saving closes the dialog and hands focus to the menu button within
@@ -64,7 +64,13 @@ export const SaveDialog: React.FC<SaveDialogProps> = ({
         />
         {taken && (
           <p id="save-name-taken" className={modalStyles.formLabel} role="status" style={{ margin: 0 }}>
-            You already have a save called “{trimmed}”.
+            You already have a game called “{trimmed}”.
+          </p>
+        )}
+        {/* Save is off without a name, so say why (standard 20.13, review 2026-12-25) */}
+        {!trimmed && (
+          <p id="save-name-needed" className={modalStyles.formLabel} role="status" style={{ margin: 0 }}>
+            Type a name to save it.
           </p>
         )}
         {/* Not beside the Keep both or Replace it question */}

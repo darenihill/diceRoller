@@ -10,7 +10,7 @@ describe('Save game when the name is taken', () => {
   it('says so and offers Keep both and Replace it', () => {
     const onSave = vi.fn();
     render(<SaveDialog {...base} saveName="Catan" existingNames={['Catan']} onSave={onSave} />);
-    expect(screen.getByText(/already have a save called/)).toBeInTheDocument();
+    expect(screen.getByText(/already have a game called/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Keep both' }));
     expect(onSave).toHaveBeenLastCalledWith('keepBoth');
@@ -21,7 +21,7 @@ describe('Save game when the name is taken', () => {
   it('shows plain Save for a new name', () => {
     render(<SaveDialog {...base} saveName="Yahtzee" existingNames={['Catan']} onSave={() => {}} />);
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
-    expect(screen.queryByText(/already have a save called/)).toBeNull();
+    expect(screen.queryByText(/already have a game called/)).toBeNull();
   });
 
   it('Enter never overwrites a taken name', () => {

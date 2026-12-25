@@ -138,7 +138,15 @@ export function restoreBackup(input: unknown, onScreen: DiceData[] = []): Restor
   if (typeof data.buzzOnLand === 'boolean') keep(BUZZ_KEY, String(data.buzzOnLand));
   if (data.buzzSwitchShown === true) keep(BUZZ_SHOWN_KEY, 'true');
   // Typed rolls saved as buttons join this device's own
-  if (Array.isArray(data.savedRolls)) keep(SAVED_ROLLS_KEY, JSON.stringify(sanitizeSavedRolls(data.savedRolls).reduce(withSavedRoll, loadSavedRolls())));
+  if (Array.isArray(data.savedRolls)) {
+    const mine = loadSavedRolls();
+    const next = sanitizeSavedRolls(data.savedRolls).reduce(withSavedRoll, mine);
+    // One of yours that the backup's replaces, or pushes past the 20 kept, waits in Recently deleted
+    mine.forEach((r, place) => {
+      if (!next.some(n => n.name === r.name && n.text === r.text)) replaced.push({ kind: 'savedRoll', ...r, place });
+    });
+    keep(SAVED_ROLLS_KEY, JSON.stringify(next));
+  }
 
   // Recently deleted gives way when storage is full; a backup that still
   // doesn't fit puts it back too

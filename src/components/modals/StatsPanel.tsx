@@ -121,7 +121,7 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({ onAskErase, eraseRef }) 
         </div>
 
         <p className={modalStyles.toggleDesc} style={{ margin: 0 }}>
-          Your games, History, pictures and these stats stay on this phone.
+          Your games, History, pictures and these stats stay on this device.
         </p>
         {onAskErase && (
           <button ref={eraseRef} className={`md-button ${modalStyles.eraseEverything}`} onClick={() => onAskErase(eraseQuestion(countSaved()))}>

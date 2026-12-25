@@ -43,3 +43,18 @@ export function withSavedRoll(list: SavedRoll[], roll: SavedRoll): SavedRoll[] {
   if (i >= 0) return list.map((r, j) => (j === i ? roll : r));
   return [...list, roll].slice(-MAX_SAVED_ROLLS);
 }
+
+/** A roll put back in its place, by Undo or Restore. One of its name already there stays, and it isn't added. */
+export function insertSavedRoll(list: SavedRoll[], roll: SavedRoll, place: number): SavedRoll[] {
+  if (list.some(r => r.name === roll.name)) return list;
+  const next = [...list];
+  next.splice(Math.min(Math.max(place, 0), next.length), 0, roll);
+  return next;
+}
+
+/** "Sword", or "Sword (2)" when the name is taken, never longer than a name can be */
+export function nextFreeRollName(name: string, taken: string[]): string {
+  let free = name;
+  for (let n = 2; taken.includes(free); n++) free = `${name.slice(0, MAX_ROLL_NAME - ` (${n})`.length)} (${n})`;
+  return free;
+}

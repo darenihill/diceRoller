@@ -64,9 +64,10 @@ describe('words match the buttons they point at (DESIGN.md §7)', () => {
   it('Help names the Hold and Settings buttons, not lock and gear', () => {
     render(<HelpModal isOpen onClose={() => {}} />);
     const help = screen.getByRole('dialog').textContent ?? '';
-    expect(help).toContain('Tap a die, then Hold.');
-    expect(help).toContain('Tap a die, then Settings.');
-    expect(help).not.toMatch(/\block\b|\bgear\b/i);
+    expect(help).toContain('Tap a die, then Hold (the padlock).');
+    expect(help).toContain('Tap a die, then Settings (the gear).');
+    // The picture may follow the name, since the buttons show only that (2026-12-25)
+    expect(help).not.toMatch(/then (the )?(lock|gear)/i);
   });
 
   it('the empty screen says RPG mode, as the menu does', () => {
