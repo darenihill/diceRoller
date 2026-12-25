@@ -171,6 +171,13 @@ body {
   box-sizing: border-box;
 }
 
+/* Browsers give typed text their own font; the rest of the app is Roboto */
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
 /* Hint text readable in sun on every theme (browser grey was 2.1:1 on felt) */
 input::placeholder,
 textarea::placeholder {
@@ -219,7 +226,7 @@ button:focus-visible {
   padding: 10px 24px;
   border-radius: 100px; /* Fully rounded for FAB or standard buttons */
   font-weight: 500;
-  font-size: 14px;
+  font-size: 0.875rem;
   transition: background-color 0.2s, box-shadow 0.2s;
   position: relative;
   overflow: hidden;
@@ -255,7 +262,7 @@ button:focus-visible {
 .md-button-compact {
   min-height: 32px;
   padding: 0 12px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 /* Every button inside a dialog is at least 48px tall, the app's tap-target
@@ -354,13 +361,13 @@ body > .landing-article {
 }
 
 .landing-about {
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.6;
   user-select: text;
 }
 
 .landing-about h2 {
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 500;
   margin: 20px 0 6px;
 }
@@ -385,7 +392,7 @@ body > .landing-article {
 
 .landing-more {
   margin-top: 20px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 /* High contrast (Windows) removes button fills, so round and pill buttons

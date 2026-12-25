@@ -5,6 +5,8 @@ customdiceroller.com. Public app: every merge to master publishes the site.
 
 ## Next items
 
+- ~~Done 2026-12-25~~ Polish: Standard components (reviews/2026-12-25-ui-components.md): text-box font,
+  Clean Light edges, and buttons that follow the text size.
 - ~~Done 2026-12-25~~ Deep review 2026-12-25: user stories walked at 390px, three newcomers with
   no background, Nielsen's 10 heuristics per screen. Done when reviews/2026-12-25-stories.md,
   -fresh-eyes.md and -heuristics.md are on master with what was found and done about it.

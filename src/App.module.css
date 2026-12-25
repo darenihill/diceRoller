@@ -72,7 +72,7 @@
 }
 
 .historyDetails {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   min-width: 0;
 }
@@ -98,7 +98,7 @@
 
 .historyTile {
   min-width: 26px;
-  height: 26px;
+  min-height: 26px;
   max-width: 8em;
   padding: 0 5px;
   box-sizing: border-box;
@@ -107,7 +107,7 @@
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -136,17 +136,18 @@
 }
 
 /* Games and saves sit two to a row at every width, so the list is half as
-   long to scroll (owner, 2026-11-07) */
+   long to scroll (owner, 2026-11-07). Only when large text leaves a card too
+   narrow for its longest word do they go one to a row (review 2026-12-25) */
 .setsGrid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(5.5rem, calc(50% - 5px))), 1fr));
   gap: 10px;
 }
 
 .setsGrid .setCard {
   min-height: 48px;
   padding: 12px 8px;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.25;
 }
 
@@ -165,7 +166,7 @@
   background-color: var(--md-sys-color-surface-variant);
   border: none;
   color: var(--md-sys-color-on-surface);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 500;
 }
 
@@ -188,7 +189,7 @@
   width: 100%;
   min-height: 48px;
   margin-top: 10px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .saveCardBtn {
@@ -229,7 +230,8 @@
   color: var(--md-sys-color-on-primary);
   padding: 12px 24px;
   border-radius: var(--shape-large);
-  font-size: 14px;
+  /* Room for the words beside Undo, so it grows only a little */
+  font-size: min(0.875rem, 16px);
   font-weight: 600;
   z-index: 1001; /* above a dialog still sliding away */
   box-shadow: var(--elevation-3, 0 4px 12px rgba(0,0,0,0.3));
@@ -249,11 +251,26 @@
   background-color: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
   padding: 12px 20px;
-  border-radius: 12px;
-  font-size: 14px;
+  border-radius: var(--shape-medium);
+  /* Room for the words beside Undo, so it grows only a little */
+  font-size: min(0.875rem, 16px);
   font-weight: 600;
   box-shadow: var(--elevation-3, 0 4px 12px rgba(0,0,0,0.3));
   animation: toastFadeIn 0.2s ease-out;
+}
+
+/* No room to grow beside Undo and ×: on a phone the main screen's bar stays
+   clear of the menu, and the narrowest phones are tight in a window too */
+@media (max-width: 468px) {
+  .toast {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 359px) {
+  .dialogToast {
+    font-size: 14px;
+  }
 }
 
 /* The words take the room, so Undo and × sit at the end */

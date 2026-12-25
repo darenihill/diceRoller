@@ -113,9 +113,13 @@ is a bug (standard 11).
 - 53 inline `style={{}}` objects before this pass; 43 remain, mostly
   layout (flex/grid gaps) in modals. Biggest pockets: `DiceSettingsModal.tsx`,
   `HistoryModal.tsx`, `HelpModal.tsx`.
-- No spacing scale or named type styles; font sizes are raw px in CSS modules.
+- No spacing scale or named type styles; font sizes are raw rem (windows) or px (main screen) in CSS modules.
 - 2026-10-19: text colors in Dice Settings and the Dropped badge moved from
   raw white/grey to on-surface and on-error tokens (reviews/2026-10-19-ui-components.md).
+
+- 2026-12-25: windows follow the browser's text size, shared buttons
+  included; the main screen's bar, chips, top line and phone messages keep px (reviews/2026-12-25-ui-components.md). Edges and tracks use
+  `outline-variant`, never see-through white, which vanishes on Clean Light.
 
 ## 11. Verification
 
