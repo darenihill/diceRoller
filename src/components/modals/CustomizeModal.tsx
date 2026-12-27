@@ -238,7 +238,7 @@ export const CustomizeModal: React.FC<CustomizeModalProps> = ({
                 enterKeyHint="done"
                 onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
                 className={`${modalStyles.formInput} ${note ? modalStyles.formInputInvalid : ''}`}
-                style={{ width: 110, textAlign: 'center' }}
+                style={{ width: 'max(110px, 8em)', textAlign: 'center' }}
                 aria-label="Target totals to highlight, comma-separated"
                 aria-invalid={note ? true : undefined}
                 aria-describedby={note ? 'target-note' : undefined}

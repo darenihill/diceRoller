@@ -392,6 +392,15 @@
   gap: 8px;
 }
 
+/* A phone held sideways: the room goes to the settings, not round the buttons */
+@media (max-height: 500px) and (min-width: 469px) {
+  .footer {
+    margin-top: 0;
+    padding-bottom: 8px;
+    bottom: -24px;
+  }
+}
+
 .footerBtnRemove,
 .footerBtnClone,
 .footerBtnDone {
@@ -582,6 +591,8 @@
 }
 
 .panelBody {
+  /* Scrolled to when a face is tapped: stop above the buttons that stay below */
+  scroll-margin-bottom: 96px;
   /* A block, not flex: as a flex item the loose colour row's z-index would
      apply and paint it over the Remove / Clone / Done row */
   display: block;

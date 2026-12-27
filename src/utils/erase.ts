@@ -51,7 +51,7 @@ export function eraseQuestion(c: SavedCounts): string {
     c.deleted > 0 ? counted(c.deleted, 'recently deleted item', 'recently deleted items') : null,
     c.stats ? 'your stats' : null,
   ].filter((p): p is string => p !== null);
-  const what = parts.length === 0 ? 'everything saved on this phone'
+  const what = parts.length === 0 ? 'everything saved on this device'
     : parts.length === 1 ? parts[0]
     : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
   return `Erase ${what}? This can't be undone.`;

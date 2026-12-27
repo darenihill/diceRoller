@@ -291,7 +291,7 @@ describe('nothing is lost on the way back', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /^Settings for/ })[0]);
     fireEvent.click(screen.getByRole('tab', { name: 'Custom Faces' }));
     fireEvent.click(screen.getByRole('button', { name: 'Text' }));
-    fireEvent.change(screen.getByPlaceholderText('New face text'), { target: { value: 'NO, MAYBE, LATER' } });
+    fireEvent.change(screen.getByPlaceholderText('Like Sam, Ana, Max'), { target: { value: 'NO, MAYBE, LATER' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add face' }));
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal } from '../Modal';
-import { deletedName, timeAgo, DELETED_FROM, KEEP_DAYS, type DeletedItem } from '../../utils/recentlyDeleted';
+import { deletedName, deletedFrom, timeAgo, KEEP_DAYS, type DeletedItem } from '../../utils/recentlyDeleted';
 import modalStyles from './Modals.module.css';
 
 interface RecentlyDeletedModalProps {
@@ -19,7 +19,7 @@ const Rows: React.FC<Pick<RecentlyDeletedModalProps, 'items' | 'onRestore'>> = (
         <li key={item.id} className={modalStyles.deletedRow}>
           <span className={modalStyles.deletedText}>
             <span className={modalStyles.deletedName}>{deletedName(item)}</span>
-            <span className={modalStyles.toggleDesc}>{DELETED_FROM[item.kind]} · {timeAgo(item.at, now)}</span>
+            <span className={modalStyles.toggleDesc}>{deletedFrom(item)} · {timeAgo(item.at, now)}</span>
           </span>
           <button className="md-button md-button-surface" onClick={() => onRestore(item)} aria-label={`Restore ${deletedName(item)}`}>
             Restore

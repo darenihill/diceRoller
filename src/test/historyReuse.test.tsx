@@ -51,7 +51,7 @@ describe('putting a past roll back out', () => {
     const onReuse = vi.fn();
     const roll = rolled([die(6, '#E32227')]);
     render(<HistoryModal isOpen onClose={() => {}} rollHistory={[roll, { ...roll, id: 's', single: true }]} onClearHistory={() => {}} onReuse={onReuse} />);
-    expect(screen.getByText('Tap a roll to put its dice back out.')).toBeTruthy();
+    expect(screen.getByText('Tap a roll to put its dice back out, ready to roll again.')).toBeTruthy();
     const buttons = screen.getAllByRole('button', { description: /put its dice back out/ });
     expect(buttons).toHaveLength(1);
     // The row's own words stay its name, so a screen reader still hears the faces

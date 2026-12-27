@@ -165,8 +165,8 @@ export function addFaceImage(dataUrl: string, onScreen: { customFaces: string[] 
  * or face is really gone from the device. Runs when the app starts and once
  * no Undo bar is up (App.tsx). Keeps every picture named on screen, in any
  * saved value or held for an Undo; when storage can't be read it keeps all.
- * The autosave is only written when the page is hidden, so during a visit
- * it can name dice that are long gone: `onScreenIsCurrent` says the dice on
+ * The autosave is written a moment after the dice change, so it can still
+ * name dice that are just gone: `onScreenIsCurrent` says the dice on
  * screen stand in for it. Left out (at start), the autosave counts too.
  * Returns how many pictures were let go.
  */

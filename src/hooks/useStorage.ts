@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { DiceConfig, DiceData } from '../types';
-import { readItem, saveItem } from '../utils/safeStorage';
+import { readItem, saveItem, saveQuietly, withRoom } from '../utils/safeStorage';
 import { SAVED } from '../utils/savedValues';
 import { nextFreeSaveName } from '../utils/setName';
 
@@ -91,6 +91,15 @@ export function useStorage() {
     return change(games => ({ ...games, [name]: { name, config } }));
   }, [change]);
 
+  /** Keeps the dice on screen for the next visit. Nothing shows them, so the Games list isn't redrawn */
+  const autosaveDice = useCallback((config: DiceData[]) => {
+    if (savesFrozen) return;
+    const games = JSON.stringify({ ...current(), systemAutosave: { name: 'systemAutosave', config } });
+    // Quietly: with storage full the message would come back after every tap;
+    // the save as the page is left still tells it
+    withRoom(() => saveQuietly(SAVED.games, games));
+  }, [current]);
+
   const deleteConfig = useCallback((name: string) => {
     return change(games => {
       const updated = { ...games };
@@ -136,6 +145,7 @@ export function useStorage() {
   return {
     savedConfigs,
     saveConfig,
+    autosaveDice,
     deleteConfig,
     restoreConfig,
     getSystemAutosave
