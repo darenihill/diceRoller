@@ -144,6 +144,13 @@
   gap: 10px;
 }
 
+/* A saved game shares its card with the 48px bin, so it needs that much more.
+   Steep on purpose: under half a phone's width at normal text size, over it
+   as soon as larger text would cut a name (second read, 2026-12-27) */
+.setsGrid.savesGrid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(15rem - 126px, 50% - 5px)), 1fr));
+}
+
 .setsGrid .setCard {
   min-height: 48px;
   padding: 12px 8px;
@@ -259,15 +266,10 @@
   animation: toastFadeIn 0.2s ease-out;
 }
 
-/* No room to grow beside Undo and ×: on a phone the main screen's bar stays
-   clear of the menu, and the narrowest phones are tight in a window too */
+/* No room to grow beside Undo and × on a phone, on the main screen or in a
+   window: bigger words would lose the name of what was deleted */
 @media (max-width: 468px) {
-  .toast {
-    font-size: 14px;
-  }
-}
-
-@media (max-width: 359px) {
+  .toast,
   .dialogToast {
     font-size: 14px;
   }

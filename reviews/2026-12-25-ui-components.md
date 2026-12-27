@@ -28,17 +28,22 @@ edges, which are a little clearer on every theme and most of all on Clean Light
 and Casino Felt.
 
 Growing words needed room at large text. A second agent walked the first version
-and found names cut off on small phones, so:
+and found names cut off on small phones, and another (2026-12-27) found saved
+names cut beside their bin, so:
 
 - Games and themes go one to a row when a card gets too narrow for its longest
-  word (large text on a small phone). Otherwise they stay two to a row.
+  word (large text on a small phone). Otherwise they stay two to a row. Saved
+  games share their card with the bin, so they go one to a row sooner.
 - Remove, Copy and Done drop their pictures, keep whole words, and stay one row
   of the same height.
-- The Undo bar's words stop growing at 16 px. They don't grow on a phone's main
-  screen, or in a window under 360 px wide, so they still say what happened.
+- The Undo bar's words stop growing at 16 px, and on a phone they don't grow, so
+  they say as much as they did before.
+- In Recently deleted, Restore goes under a name it would otherwise squeeze.
 
 `src/test/textSize.test.ts` now holds the shared button, the card rows, the text-box
-font, and no see-through white in these windows, so none comes back (standard 19).
+font, the Undo bar's words on a phone, and no see-through white in these
+windows, so none comes back (standard 19). It reads the styles; what fits was
+measured in a browser, at 320 to 768 px with 16 to 32 px text.
 
 ## Compared with other apps
 
@@ -57,6 +62,9 @@ to double size with nothing lost.
   its messages.
 - At double text size, History's third tab slides under the edge; the row
   scrolls, and choosing a tab brings it in.
+- At normal text size on phones up to 360 px, the longest saved names
+  ("Warhammer 40k") still lose their last letters beside the bin, as before: two
+  to a row there is the owner's choice (2026-11-07).
 - At 360 px, Color, Icons and Text take two rows without pictures.
 - Theme cards keep their raw colors on purpose (DESIGN.md §9).
 

@@ -37,6 +37,23 @@ describe('Text that follows the browser text size', () => {
   it.each(['src/App.module.css', 'src/components/modals/CustomizeModal.tsx'])('%s drops to one card a row when words need it', (file) => {
     expect(readFileSync(file, 'utf8')).toMatch(/repeat\(auto-fill, minmax\(min\(100%, max\(5\.5rem, calc\(50% - \dpx\)\)\), 1fr\)\)/);
   });
+
+  // A saved game's name shares its card with the bin, so the room above wasn't
+  // enough: "Warhammer 40k" was cut at 24px on a 390px phone (2026-12-27).
+  // Half the list is 115px on a 320px phone and 161px on a 412px one.
+  it('saved games stay two to a row at normal text size and go one to a row at large text', () => {
+    const m = readFileSync('src/App.module.css', 'utf8').match(/\.setsGrid\.savesGrid \{[^}]*max\(([\d.]+)rem - (\d+)px, 50% - 5px\)/);
+    expect(m).not.toBeNull();
+    const least = (text: number) => Number(m![1]) * text - Number(m![2]);
+    expect(least(16)).toBeLessThanOrEqual(115);
+    expect(least(18)).toBeGreaterThan(143); // a 375px phone
+    expect(least(24)).toBeGreaterThan(161);
+    expect(readFileSync('src/components/modals/SetsModal.tsx', 'utf8')).toContain('styles.savesGrid');
+  });
+
+  it('the Undo bar keeps its small words on a phone, in a window too', () => {
+    expect(readFileSync('src/App.module.css', 'utf8')).toMatch(/max-width: 468px\) \{\s*\.toast,\s*\.dialogToast \{\s*font-size: 14px;/);
+  });
 });
 
 describe('Windows on every theme (review 2026-12-25)', () => {
