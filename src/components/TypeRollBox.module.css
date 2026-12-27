@@ -96,6 +96,11 @@
   flex: 1 1 140px;
 }
 
+/* Half a row each on a 360px phone: bigger words cut "Cancel" */
+.nameRow .go {
+  font-size: min(0.875rem, 20px);
+}
+
 /* Phones: the name box takes its own line, with Save and Cancel side by side under it */
 @media (max-width: 400px) {
   .nameRow .input {

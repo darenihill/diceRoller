@@ -39,6 +39,16 @@ names cut beside their bin, so:
 - The Undo bar's words stop growing at 16 px, and on a phone they don't grow, so
   they say as much as they did before.
 - In Recently deleted, Restore goes under a name it would otherwise squeeze.
+- In RPG mode, Save and Cancel by a roll's name stop growing at 20 px;
+  bigger words cut "Cancel" on a 360 px phone.
+
+On a phone held sideways (640, 740 and 844 px wide, at one and a half and double
+text size) nothing in die settings, Games, Recently deleted, Customize or RPG
+mode was cut, and the windows keep the room they had (2026-12-27). The main menu
+was already broken there, on the live site too: it opened above its button, so
+on a phone 320 px tall its top row (Donate, Customize, Set default) was partly
+off the screen, and at large text it couldn't be tapped at 360 px either. It now opens
+beside the button, and scrolls when text is large.
 
 `src/test/textSize.test.ts` now holds the shared button, the card rows, the text-box
 font, the Undo bar's words on a phone, and no see-through white in these
@@ -79,6 +89,7 @@ to double size with nothing lost.
 
 - Accessibility | Every window, buttons and game names | Before: they stayed small while the words around them grew | After: they follow the browser's text size
 - Accessibility | History, Frequency on Clean Light | Before: the bars' empty part couldn't be seen | After: it shows on every theme
+- Accessibility | Menu, phone held sideways | Before: its top row was off the screen, out of reach at large text | After: it opens beside the button and scrolls | Pictures: 97a8de237c453178d26a1af346fd171a e5b602176b2191fdca239aa28e6d957c
 - Can't come back | Styles | Before: nothing stopped a fixed text size or see-through white | After: a test does
 
 ## Suggested next goals

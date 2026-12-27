@@ -51,6 +51,11 @@ describe('Text that follows the browser text size', () => {
     expect(readFileSync('src/components/modals/SetsModal.tsx', 'utf8')).toContain('styles.savesGrid');
   });
 
+  // Half a row each under the name box: "Cancel" lost its last letter at double text size
+  it("a saved roll's Save and Cancel stop growing before they are cut", () => {
+    expect(readFileSync('src/components/TypeRollBox.module.css', 'utf8')).toMatch(/\.nameRow \.go \{[^}]*font-size: min\(0\.875rem, 20px\);/);
+  });
+
   it('the Undo bar keeps its small words on a phone, in a window too', () => {
     expect(readFileSync('src/App.module.css', 'utf8')).toMatch(/max-width: 468px\) \{\s*\.toast,\s*\.dialogToast \{\s*font-size: 14px;/);
   });

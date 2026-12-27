@@ -39,8 +39,23 @@
   gap: 10px;
   z-index: 120;
   padding: 16px;
-  width: 450px;
+  width: max(450px, 22rem); /* grows with large text, so "Customize" keeps its last letters */
   max-width: calc(100vw - 48px);
+  /* Never past the top of the screen, where nothing could be tapped */
+  max-height: calc(100dvh - 112px);
+  overflow-y: auto;
+}
+
+/* A phone held sideways has little room above the button: the menu's top row
+   (Donate, Customize) was partly off the screen, all of it at larger text. It
+   opens beside the button there */
+@media (min-width: 469px) and (max-height: 500px) {
+  .menu {
+    bottom: 8px;
+    left: calc(104px + env(safe-area-inset-left, 0px));
+    max-width: calc(100vw - 112px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    max-height: calc(100dvh - 16px);
+  }
 }
 
 .menuItem {
