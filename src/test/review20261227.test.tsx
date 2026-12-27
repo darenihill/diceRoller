@@ -60,6 +60,29 @@ describe('review, December 27', () => {
     expect(document.body.textContent).not.toContain('needs two of the same die');
   });
 
+  it('ADV still says so once the typed roll in the box has been rolled', () => {
+    localStorage.setItem('rpgMode', 'true');
+    open([die('a', 6)]);
+    fireEvent.change(screen.getByLabelText(/^Type a roll, like/), { target: { value: 'd20+5' } });
+    fireEvent.click(document.querySelector('[data-roll-button]')!);
+    act(() => { vi.advanceTimersByTime(UNDO_WINDOW_MS + 5000); });
+    fireEvent.click(screen.getByTestId('roll-type-chip'));
+    fireEvent.click(screen.getByRole('button', { name: 'ADV' }));
+    expect(say()).toContain('Advantage needs two of the same die');
+  });
+
+  it("Undo's own message shows before the one ADV has waiting", () => {
+    localStorage.setItem('rpgMode', 'true');
+    open([die('a', 20), die('b', 6)]);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Remove/ })[0]);
+    fireEvent.click(screen.getByTestId('roll-type-chip'));
+    fireEvent.click(screen.getByRole('button', { name: 'ADV' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Undo/ }));
+    expect(say()).toMatch(/is back/);
+    act(() => { vi.advanceTimersByTime(4000); });
+    expect(say()).toContain('Advantage needs two of the same die');
+  });
+
   it('only plain dice of one kind count as a pair', () => {
     expect(hasMatchingDice([die('a', 20), die('b', 6)])).toBe(false);
     expect(hasMatchingDice([die('a', 10, ['00', '10']), die('b', 10)])).toBe(false);

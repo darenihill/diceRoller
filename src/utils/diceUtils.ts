@@ -261,7 +261,8 @@ export function firstFaces(customFaces: string[]): string {
   if (customFaces.length === 0 || isNumberedFaces(customFaces)) return '';
   const words = customFaces.map(f => faceLabel(parseFaceContent(f).content)).filter(Boolean)
     .map(w => (w.length > 18 ? `${w.slice(0, 17).trimEnd()}…` : w));
-  return words.slice(0, 3).join(', ') + (words.length > 3 ? '…' : '');
+  const first = words.slice(0, 3).join(', ');
+  return words.length > 3 && !first.endsWith('…') ? `${first}…` : first;
 }
 
 /**

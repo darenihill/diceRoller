@@ -1295,14 +1295,16 @@ function App() {
     setRollAdvantage(mode);
     setPairAsk(n => n + 1);
   };
-  // It waits for an Undo that is up, which would hide it, and isn't needed when
+  // It waits for an Undo or message that is up, and isn't needed when
   // the box holds a roll: that brings its own dice
   useEffect(() => {
-    if (pairAnswered.current === pairAsk || undoOffer) return;
+    if (pairAnswered.current === pairAsk || undoOffer || toast) return;
     pairAnswered.current = pairAsk;
-    if (!rpgMode || rollAdvantage === 'normal' || hasMatchingDice(diceList) || parseRollNotation(typedTextRef.current).ok) return;
+    if (!rpgMode || rollAdvantage === 'normal' || hasMatchingDice(diceList)) return;
+    // As Roll reads the box: text whose dice are already out is spent
+    if (typedOverDiceRef.current === diceList && parseRollNotation(typedTextRef.current).ok) return;
     showToast(`${rollAdvantage === 'advantage' ? 'Advantage' : 'Disadvantage'} needs two of the same die. Add one with +.`);
-  }, [pairAsk, undoOffer, rpgMode, rollAdvantage, diceList, showToast]);
+  }, [pairAsk, undoOffer, toast, rpgMode, rollAdvantage, diceList, showToast]);
 
   const handleRollOne = (id: string) => {
     // A held die stays put until it is released (owner, 2026-11-05)

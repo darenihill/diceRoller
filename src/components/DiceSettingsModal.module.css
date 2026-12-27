@@ -52,7 +52,7 @@
 .stepperInput,
 .faceValueInput {
   /* Brought into view as the phone keyboard rises, a box lands clear of the pinned Done row */
-  scroll-margin-bottom: 72px;
+  scroll-margin-bottom: 96px;
   border: 1px solid var(--md-sys-color-outline);
   background-color: transparent;
   color: var(--md-sys-color-on-surface);
