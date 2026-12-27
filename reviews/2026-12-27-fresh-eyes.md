@@ -30,7 +30,7 @@ GOAL.md open sorted them; each is in `reviews/fresh-eyes-asked.md`.
 1. **The d20 and D&D pages promised something ADV doesn't do.** "With advantage
    you roll two d20s", but each page has one d20, and ADV with one die changed
    nothing and said nothing: 80 rolls averaged 9.9, against 14.8 for typed
-   `d20 adv`. Both pages now say to type `d20 adv`, and ADV or DIS with no pair
+   `d20 adv`. Both pages now say to type `d20+5 adv`, and ADV or DIS with no pair
    says "Advantage needs two of the same die. Add one with +."
 2. **"Opened your default dice" and "Opened shared dice" were cut** to "Opened
    your…" on phones 360 to 375 px wide. The bar kept clear of a menu button

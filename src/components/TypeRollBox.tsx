@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { parseRollNotation, type TypedRoll } from '../utils/rollNotation';
 import { MAX_ROLL_NAME, type SavedRoll } from '../utils/savedRolls';
@@ -38,6 +38,7 @@ export const TypeRollBox = ({ onRoll, onPutOut, disabled = false, savedRolls = [
     setFilledN(prefill.n);
     setText(prefill.text);
   }
+  const leftWindow = useRef(false);
   const [note, setNote] = useState<string | null>(null);
   useEffect(() => { onTextChange?.(text); }, [text, onTextChange]);
   // The roll being named, once Save this roll is tapped
@@ -109,7 +110,9 @@ export const TypeRollBox = ({ onRoll, onPutOut, disabled = false, savedRolls = [
             value={text}
             // The last roll stays in the box, so typing starts over instead of
             // joining on: "d8" after "2d6+3" rolled 2d6+3d8 (fresh eyes, 2026-12-27)
-            onFocus={(e) => e.currentTarget.select()}
+            // Back from another app the box was in use all along, so its words stay as they were
+            onBlur={(e) => { leftWindow.current = document.activeElement === e.currentTarget; }}
+            onFocus={(e) => { if (!leftWindow.current) e.currentTarget.select(); leftWindow.current = false; }}
             onChange={(e) => {
               setText(e.target.value);
               if (note) setNote(null);

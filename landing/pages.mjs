@@ -23,7 +23,7 @@ export const landingPages = [
   <li><strong>The two d10s</strong> make a d100 for wild magic and random tables: one gives the tens, the other the units.</li>
 </ul>
 <h2>Advantage, modifiers and crits</h2>
-<p>RPG mode is already on. Type <strong>d20 adv</strong> in the box at the top to roll two d20s and keep the higher, or <strong>d20 dis</strong> to keep the lower. Add your modifier and the total includes it. A natural 20 and a natural 1 are highlighted so nobody misses a critical.</p>
+<p>RPG mode is already on. Type <strong>d20+5 adv</strong> in the box at the top, with your modifier for the 5, to roll two d20s and keep the higher, or <strong>d20+5 dis</strong> to keep the lower. The total includes the modifier. A natural 20 and a natural 1 are highlighted so nobody misses a critical.</p>
 <h2>Make it your character's set</h2>
 <p>Hold dice between rolls, change colors, or add more d6s for a fireball. Save the set under your character's name, then share it with your table as a link, so everyone rolls the same dice. It is free, needs no account and works on phones, tablets and laptops.</p>
 `,
@@ -43,7 +43,7 @@ export const landingPages = [
 <h2>Natural 20s and natural 1s</h2>
 <p>In most tabletop RPGs a natural 20 is a critical success and a natural 1 is a critical failure, whatever your modifier. Both are highlighted here, so the moment is hard to miss.</p>
 <h2>Advantage and disadvantage</h2>
-<p>RPG mode is already on. Type <strong>d20 adv</strong> in the box at the top to roll two d20s and keep the higher, or <strong>d20 dis</strong> to keep the lower. The difference is bigger than it sounds:</p>
+<p>RPG mode is already on. Type <strong>d20+5 adv</strong> in the box at the top, with your modifier for the 5, to roll two d20s and keep the higher, or <strong>d20+5 dis</strong> to keep the lower. The difference is bigger than it sounds:</p>
 <ul>
   <li>The chance of rolling 11 or more goes from 50% to 75% with advantage, and down to 25% with disadvantage.</li>
   <li>The chance of at least one natural 20 nearly doubles, from 5% to 9.75%.</li>

@@ -9,7 +9,7 @@ so), **bug**, **new** (never thought of).
 
 | Question | Kind | Where it stands |
 |---|---|---|
-| Why does ADV do nothing with the page's one d20? | bug | Fixed: the pages say to type d20 adv, and ADV says it needs two dice. ADV adding the second: idea |
+| Why does ADV do nothing with the page's one d20? | bug | Fixed: the pages say to type d20+5 adv, and ADV says it needs two dice. ADV adding the second: idea |
 | Why does tomorrow's d20 page open with yesterday's +5 and ADV? | decided | 2026-10-25 · Build: both stay set |
 | Why does typing join on to my last roll? | bug | Fixed: a tap selects it |
 | Why does the Undo bar cover the edge of a die? | decided | 2026-10-25 · Build: it sits just above Roll |

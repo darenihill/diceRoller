@@ -1289,12 +1289,20 @@ function App() {
   };
 
   // One d20 and ADV rolled one d20 and said nothing (fresh eyes, 2026-12-27)
+  const [pairAsk, setPairAsk] = useState(0);
+  const pairAnswered = useRef(0);
   const changeRollAdvantage = (mode: RollAdvantageMode) => {
     setRollAdvantage(mode);
-    if (mode !== 'normal' && !hasMatchingDice(diceList)) {
-      showToast(`${mode === 'advantage' ? 'Advantage' : 'Disadvantage'} needs two of the same die. Add one with +.`);
-    }
+    setPairAsk(n => n + 1);
   };
+  // It waits for an Undo that is up, which would hide it, and isn't needed when
+  // the box holds a roll: that brings its own dice
+  useEffect(() => {
+    if (pairAnswered.current === pairAsk || undoOffer) return;
+    pairAnswered.current = pairAsk;
+    if (!rpgMode || rollAdvantage === 'normal' || hasMatchingDice(diceList) || parseRollNotation(typedTextRef.current).ok) return;
+    showToast(`${rollAdvantage === 'advantage' ? 'Advantage' : 'Disadvantage'} needs two of the same die. Add one with +.`);
+  }, [pairAsk, undoOffer, rpgMode, rollAdvantage, diceList, showToast]);
 
   const handleRollOne = (id: string) => {
     // A held die stays put until it is released (owner, 2026-11-05)
@@ -1472,7 +1480,7 @@ function App() {
   // (fix, 2026-11-10)
   const notice = menuOpen || addMenuOpen ? null : storageFull ? (
     <div className={`${styles.undoToast} ${styles.storageToast} ${toastPlace}`} role="alert">
-      <span>{storageBlocked() ? "This browser doesn't let Dice Roller save, so nothing is kept after you close it." : "Storage is full, so your last change wasn't saved."}</span>
+      <span>{storageBlocked() ? "Saving is off in this browser, so nothing is kept." : "Storage is full, so your last change wasn't saved."}</span>
       <button className={styles.undoButton} onClick={() => { setStorageFull(false); handleExportData(); }}>Export backup</button>
       <button className={styles.undoButton} onClick={() => setStorageFull(false)} aria-label="Close storage message" style={{ minWidth: 44 }}>✕</button>
     </div>
