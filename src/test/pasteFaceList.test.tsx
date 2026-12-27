@@ -92,7 +92,7 @@ describe('Add custom text takes a list', () => {
     add();
     expect(latest.customFaces).toHaveLength(100);
     expect(latest.customFaces.slice(-2)).toEqual(['X', 'Y']);
-    expect(screen.getByRole('status')).toHaveTextContent('Added 2 faces. 2 left out, a die holds 100');
+    expect(screen.getByRole('status')).toHaveTextContent('Added 2 of 4. A die holds 100');
   });
 
   it('a typed sentence with commas becomes one face', () => {

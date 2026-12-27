@@ -544,6 +544,12 @@
   cursor: pointer;
 }
 
+/* The row scrolls, which cut the ring to a thin line: it goes inside
+   (fresh eyes, 2026-12-27) */
+.tab:focus-visible {
+  outline-offset: -3px;
+}
+
 .tabActive {
   color: var(--md-sys-color-primary);
   border-bottom-color: var(--md-sys-color-primary);

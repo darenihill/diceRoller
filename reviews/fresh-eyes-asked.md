@@ -5,6 +5,52 @@ Sorted with full context: DECISIONS.md and its Idea choices, DESIGN.md, GOAL.md.
 Kinds: **decided** (and clear), **unclear** (decided, but the app doesn't say
 so), **bug**, **new** (never thought of).
 
+## 2026-12-27 (first D&D night on a phone; game designer with only a keyboard; chore dice from a link on a 360 px phone)
+
+| Question | Kind | Where it stands |
+|---|---|---|
+| Why does ADV do nothing with the page's one d20? | bug | Fixed: the pages say to type d20 adv, and ADV says it needs two dice. ADV adding the second: idea |
+| Why does tomorrow's d20 page open with yesterday's +5 and ADV? | decided | 2026-10-25 · Build: both stay set |
+| Why does typing join on to my last roll? | bug | Fixed: a tap selects it |
+| Why does the Undo bar cover the edge of a die? | decided | 2026-10-25 · Build: it sits just above Roll |
+| Why does a new die show 1 before I roll? | new | Idea |
+| Why does Roll turn into a number? | decided | 2026-11-07 · Skip on a "Total" label |
+| Why does DROPPED cover the number? | decided | 2026-11-02 · Build |
+| Why doesn't History name my saved roll (Sword)? | new | Idea, asked before |
+| Why are there two + buttons? | decided | Owner, 2026-11-10: the one by the box puts typed dice out |
+| Why are there two Saves? | decided | 2026-10-24 and 2026-11-08 · Build: a game, and a roll |
+| Why can't it read "rollwith", which I didn't type? | bug | Fixed: the word as typed |
+| Why does the dropped 1 glow red? | bug | Fixed: no glow on a dropped die |
+| Why is my saved roll cut to "d20+5 a"? | bug | Fixed: it takes a second line |
+| Why does Help say to tap Roll by the box? | bug | Fixed |
+| Why can't a face be blank, and why does nothing say so? | unclear | Fixed: Add and an emptied face say what they need. Blank faces: idea |
+| Why does the picked icon hide behind Done? (keyboard) | bug | Fixed: it scrolls clear |
+| Why does R do nothing after I press Tab? | unclear | On purpose, so a selected button keeps its keys. Help says so now |
+| Why does More icons throw me back to the top? (keyboard) | bug | Fixed: focus goes to the first new icon |
+| Why is nothing selected after Remove or Clear all? (keyboard) | new | Tab carries on from there. Left |
+| Why does Tab go behind the open menu? | bug | Fixed: it stays in the menu |
+| Why so many Tab stops, five per die? | new | Idea |
+| Why does the picked color look selected by the keyboard, and the tabs not? | bug | Fixed for the tabs; the picked ring is on purpose |
+| Why does my game come back with dice held? | new | Idea |
+| Why is the text box off screen after I add a face? | bug | Fixed: it stays in view |
+| Why does Number of faces say 6 with 5 custom faces? | unclear | It says it replaces them. Left |
+| Where does it say how to back up? | unclear | Fixed: a line in Help |
+| Why are two dice back after I cleared all and reopened? | unclear | An empty table opens with the starter dice; the old ones are in Recently deleted. Left |
+| Why did my change vanish after Set default? | bug | The message saying so was cut; fixed. The default opening every time is its job |
+| Why did my sister's dice go when I opened a link? | bug | The message was cut; fixed. Undo and Recently deleted keep them |
+| Why does tapping a word open colors? | decided | 2026-10-16 · Build, asked before |
+| Why are both rows called "Custom dice"? | bug | Fixed: they go by the first die's words |
+| Why did Restore take away the dice that were out? | decided | A row of dice is a whole set; Undo puts the others back |
+| Why isn't a die I removed from a saved game in Recently deleted? | decided | It is still in the game (2026-12-24) |
+| Did my change go into "Chores"? | decided | A changed set is your own until you save it (2026-10-12) |
+| What is "d6"? My die has names on it | bug | Fixed: the message uses its words |
+| Is this from my sister? | unclear | Fixed: a first visit says "Opened shared dice" |
+| Why "Save game" for housework? | decided | Saved dice are called games (2026-11-08) |
+| What is the 0 beside each word? | decided | 2026-10-12 · Build, explained above the list |
+| Where is the rest of "Water plants"? | new | Idea |
+| Do I have "Chores" or not? | unclear | A link saves nothing; Help says to tap Save. The label going after a reload is a known idea |
+| What does the open lock do? | decided | Hold (owner, 2026-11-05) |
+
 ## 2026-12-25 (lunch picker on a phone; game night on a tablet; colorblind Risk player with large text)
 
 | Question | Kind | Where it stands |

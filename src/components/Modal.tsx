@@ -182,7 +182,7 @@ const ModalPanel: React.FC<PanelProps> = ({ panelRef, phone, title, header, onCl
           {head}
         </div>
       ) : head}
-      <div className={styles.content} ref={phone ? sheet.bodyRef : undefined}>
+      <div className={styles.content} data-dialog-content="" ref={phone ? sheet.bodyRef : undefined}>
         {children}
       </div>
       {notice === 'bottom' && <DialogNotice />}

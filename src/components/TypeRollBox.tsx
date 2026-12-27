@@ -107,6 +107,9 @@ export const TypeRollBox = ({ onRoll, onPutOut, disabled = false, savedRolls = [
             aria-invalid={note ? true : undefined}
             aria-describedby={note ? 'type-roll-note' : undefined}
             value={text}
+            // The last roll stays in the box, so typing starts over instead of
+            // joining on: "d8" after "2d6+3" rolled 2d6+3d8 (fresh eyes, 2026-12-27)
+            onFocus={(e) => e.currentTarget.select()}
             onChange={(e) => {
               setText(e.target.value);
               if (note) setNote(null);

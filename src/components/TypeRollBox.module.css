@@ -144,11 +144,17 @@
   font-weight: 600;
   cursor: pointer;
   align-self: center;
-  line-height: 44px;
+  line-height: 1.25;
   max-width: 220px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* A name and its roll take a second line when one is too short: "d20+5 adv"
+     was cut to "d20+5 a" at 360px (fresh eyes, 2026-12-27) */
+  flex-wrap: wrap;
+  column-gap: 6px;
+  row-gap: 0;
+  align-content: center;
+  text-align: left;
+  padding-block: 4px;
+  overflow-wrap: anywhere;
 }
 
 .savedRoll:disabled {

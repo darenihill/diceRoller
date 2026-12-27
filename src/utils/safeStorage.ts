@@ -66,3 +66,15 @@ export function removeItem(key: string): void {
     console.error(`Could not remove ${key}`, e);
   }
 }
+
+/** The browser keeps nothing at all (site data turned off), rather than being full */
+export function storageBlocked(): boolean {
+  try {
+    if (localStorage.length > 0) return false;
+    localStorage.setItem('storageCheck', '1');
+    localStorage.removeItem('storageCheck');
+    return false;
+  } catch {
+    return true;
+  }
+}
