@@ -7,15 +7,23 @@
  */
 import { readItem } from './safeStorage';
 import { SAVED } from './savedValues';
-import { readDeleted } from './recentlyDeleted';
+import { SAVED_ROLLS_KEY, loadSavedRolls } from './savedRolls';
+import { RECENTLY_DELETED_KEY, readDeleted } from './recentlyDeleted';
 import { clearGoogleCookies, setGoogleDisabled } from './analytics';
 import { getFaceImages, releaseFaceImageHolds, resetFaceImageCache } from './faceImages';
 
 export interface SavedCounts {
   games: number;
+  /** Dice on screen now, kept for the next visit */
+  diceOut: boolean;
+  /** Dice kept with Set default */
+  defaultDice: boolean;
+  savedRolls: number;
+  /** Rolls in History */
   rolls: number;
   pictures: number;
   stats: boolean;
+  settings: boolean;
   /** Rows still waiting in Recently deleted */
   deleted: number;
 }
@@ -29,27 +37,52 @@ const countOf = (key: string, read: (v: unknown) => number): number => {
   }
 };
 
+/** Values the question names in words of their own */
+const NAMED: string[] = [SAVED.games, SAVED.defaultSet, SAVED_ROLLS_KEY, SAVED.rollHistory, SAVED.faceImages, SAVED.usageStats, RECENTLY_DELETED_KEY];
+
+/** Any other value counts as a setting, so a new one is never left out. The metrics switch is kept, so it doesn't count */
+const hasSettings = (): boolean => {
+  try {
+    return Object.keys(localStorage).some(key => key !== SAVED.telemetry && !NAMED.includes(key));
+  } catch {
+    return false;
+  }
+};
+
+const listLength = (v: unknown) => (Array.isArray(v) ? v.length : 0);
+
 /** What Erase all would take, for the ask-first panel */
 export function countSaved(): SavedCounts {
   return {
     games: countOf(SAVED.games, v => (v && typeof v === 'object' ? Object.keys(v).filter(k => k !== 'systemAutosave').length : 0)),
-    rolls: countOf(SAVED.rollHistory, v => (Array.isArray(v) ? v.length : 0)),
+    diceOut: countOf(SAVED.games, v => listLength((v as { systemAutosave?: { config?: unknown } } | null)?.systemAutosave?.config)) > 0,
+    defaultDice: countOf(SAVED.defaultSet, listLength) > 0,
+    savedRolls: loadSavedRolls().length,
+    rolls: countOf(SAVED.rollHistory, listLength),
     pictures: Object.keys(getFaceImages()).length,
     stats: readItem(SAVED.usageStats) !== null,
+    settings: hasSettings(),
     deleted: readDeleted().length,
   };
 }
 
 const counted = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
-/** "Erase 3 games, 120 rolls, 4 pictures and your stats? This can't be undone." Parts that are zero are left out. */
+/**
+ * "Erase 3 games, 120 rolls, 4 pictures, your stats and your settings? This
+ * can't be undone." Names everything that goes; parts that are zero are left out.
+ */
 export function eraseQuestion(c: SavedCounts): string {
   const parts = [
     c.games > 0 ? counted(c.games, 'game', 'games') : null,
+    c.diceOut ? 'the dice on screen' : null,
+    c.defaultDice ? 'your default dice' : null,
+    c.savedRolls > 0 ? counted(c.savedRolls, 'saved roll', 'saved rolls') : null,
     c.rolls > 0 ? counted(c.rolls, 'roll', 'rolls') : null,
     c.pictures > 0 ? counted(c.pictures, 'picture', 'pictures') : null,
     c.deleted > 0 ? counted(c.deleted, 'recently deleted item', 'recently deleted items') : null,
     c.stats ? 'your stats' : null,
+    c.settings ? 'your settings' : null,
   ].filter((p): p is string => p !== null);
   const what = parts.length === 0 ? 'everything saved on this device'
     : parts.length === 1 ? parts[0]

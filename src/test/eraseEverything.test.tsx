@@ -25,6 +25,9 @@ const StatsTab = (props: { onClose?: () => void; onEraseEverything?: () => void 
   return r;
 };
 
+const WHOLE = "Erase 3 games, the dice on screen, your default dice, 2 saved rolls, 120 rolls, 4 pictures, your stats and your settings? This can't be undone.";
+const NONE = { games: 0, diceOut: false, defaultDice: false, savedRolls: 0, rolls: 0, pictures: 0, stats: false, settings: false, deleted: 0 };
+
 const PIC = 'data:image/png;base64,iVBORw0KGgo=';
 const fill = () => {
   localStorage.setItem('diceConfigs', JSON.stringify({
@@ -36,8 +39,8 @@ const fill = () => {
   localStorage.setItem('rollHistory', JSON.stringify(Array.from({ length: 120 }, (_, i) => ({ id: `r${i}`, total: 7, details: ['7'] }))));
   localStorage.setItem('diceFaceImages', JSON.stringify({ p1: PIC, p2: PIC, p3: PIC, p4: PIC }));
   localStorage.setItem('diceAnalyticsStats', JSON.stringify({ totalRolls: 120 }));
-  localStorage.setItem('defaultDiceSet', '[]');
-  localStorage.setItem('savedRolls', '[]');
+  localStorage.setItem('defaultDiceSet', JSON.stringify([{ id: 'd', numberValue: 1, faces: 20, currentFaceIndex: 0, customFaces: [], color: '#384050', held: false }]));
+  localStorage.setItem('savedRolls', JSON.stringify([{ name: 'Fireball', text: '8d6' }, { name: 'Attack', text: 'd20+5' }]));
   localStorage.setItem('appTheme', 'theme-light');
   localStorage.setItem(DIE_BUTTONS_SHOWN_KEY, 'true');
 };
@@ -48,23 +51,48 @@ afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); localStorage.clear()
 describe('The question counts what goes', () => {
   it('says the owner\'s sentence', () => {
     fill();
-    expect(countSaved()).toEqual({ games: 3, rolls: 120, pictures: 4, stats: true, deleted: 0 });
-    expect(eraseQuestion(countSaved())).toBe("Erase 3 games, 120 rolls, 4 pictures and your stats? This can't be undone.");
+    expect(countSaved()).toEqual({ games: 3, diceOut: true, defaultDice: true, savedRolls: 2, rolls: 120, pictures: 4, stats: true, settings: true, deleted: 0 });
+    expect(eraseQuestion(countSaved())).toBe(WHOLE);
   });
 
   it('says one as one and leaves out what is zero', () => {
-    expect(eraseQuestion({ games: 1, rolls: 1, pictures: 1, stats: false, deleted: 0 })).toBe("Erase 1 game, 1 roll and 1 picture? This can't be undone.");
-    expect(eraseQuestion({ games: 0, rolls: 2, pictures: 0, stats: true, deleted: 0 })).toBe("Erase 2 rolls and your stats? This can't be undone.");
-    expect(eraseQuestion({ games: 0, rolls: 0, pictures: 0, stats: true, deleted: 0 })).toBe("Erase your stats? This can't be undone.");
-    expect(eraseQuestion({ games: 0, rolls: 0, pictures: 0, stats: false, deleted: 0 })).toBe("Erase everything saved on this device? This can't be undone.");
-    expect(eraseQuestion({ games: 1, rolls: 0, pictures: 0, stats: true, deleted: 2 })).toBe("Erase 1 game, 2 recently deleted items and your stats? This can't be undone.");
-    expect(eraseQuestion({ games: 1200, rolls: 0, pictures: 0, stats: false, deleted: 0 })).toBe("Erase 1,200 games? This can't be undone.");
+    expect(eraseQuestion({ ...NONE, games: 1, rolls: 1, pictures: 1 })).toBe("Erase 1 game, 1 roll and 1 picture? This can't be undone.");
+    expect(eraseQuestion({ ...NONE, rolls: 2, stats: true })).toBe("Erase 2 rolls and your stats? This can't be undone.");
+    expect(eraseQuestion({ ...NONE, stats: true })).toBe("Erase your stats? This can't be undone.");
+    expect(eraseQuestion(NONE)).toBe("Erase everything saved on this device? This can't be undone.");
+    expect(eraseQuestion({ ...NONE, games: 1, stats: true, deleted: 2 })).toBe("Erase 1 game, 2 recently deleted items and your stats? This can't be undone.");
+    expect(eraseQuestion({ ...NONE, games: 1200 })).toBe("Erase 1,200 games? This can't be undone.");
+  });
+
+  it('names saved rolls, default dice, the dice on screen and settings, each one alone too (hub read, 2026-12-27)', () => {
+    expect(eraseQuestion({ ...NONE, savedRolls: 1 })).toBe("Erase 1 saved roll? This can't be undone.");
+    expect(eraseQuestion({ ...NONE, defaultDice: true, settings: true })).toBe("Erase your default dice and your settings? This can't be undone.");
+    expect(eraseQuestion({ ...NONE, diceOut: true })).toBe("Erase the dice on screen? This can't be undone.");
+  });
+
+  it('any other saved value counts as a setting; the metrics switch, which stays, does not', () => {
+    localStorage.setItem('telemetryEnabled', 'false');
+    expect(countSaved()).toEqual(NONE);
+    localStorage.setItem('aSettingAddedLater', '1');
+    expect(countSaved()).toEqual({ ...NONE, settings: true });
+  });
+
+  it('a value with words of its own is not counted as a setting too', () => {
+    for (const key of ['diceConfigs', 'defaultDiceSet', 'savedRolls', 'rollHistory', 'diceFaceImages', 'diceAnalyticsStats', 'recentlyDeleted']) {
+      localStorage.clear();
+      localStorage.setItem(key, '[]');
+      expect(countSaved().settings, key).toBe(false);
+    }
   });
 
   it('a damaged value counts as nothing rather than breaking the panel', () => {
     localStorage.setItem('diceConfigs', '{oops');
     localStorage.setItem('rollHistory', '"x"');
-    expect(countSaved()).toMatchObject({ games: 0, rolls: 0 });
+    localStorage.setItem('defaultDiceSet', '{}');
+    localStorage.setItem('savedRolls', '7');
+    expect(countSaved()).toEqual(NONE);
+    localStorage.setItem('diceConfigs', 'null');
+    expect(countSaved()).toEqual(NONE);
   });
 });
 
@@ -86,7 +114,7 @@ describe('History\'s Stats tab', () => {
     const onClose = vi.fn();
     StatsTab({ onClose, onEraseEverything: onErase });
     fireEvent.click(screen.getByRole('button', { name: 'Erase everything' }));
-    const ask = screen.getByRole('group', { name: "Erase 3 games, 120 rolls, 4 pictures and your stats? This can't be undone." });
+    const ask = screen.getByRole('group', { name: WHOLE });
     const notNow = within(ask).getByRole('button', { name: 'Not now' });
     const eraseAll = within(ask).getByRole('button', { name: 'Erase all' });
     expect(document.activeElement).toBe(notNow);
@@ -127,7 +155,7 @@ describe('Erase all', () => {
     expect(document.cookie).not.toMatch(/_ga=/);
     // The app opens like a first visit
     expect(isFirstVisit()).toBe(true);
-    expect(countSaved()).toEqual({ games: 0, rolls: 0, pictures: 0, stats: false, deleted: 0 });
+    expect(countSaved()).toEqual(NONE);
   });
 
   it('metrics never set stays unset', () => {
