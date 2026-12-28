@@ -1,7 +1,7 @@
 /** Stories, inversion and words review, 2026-12-28 */
 import React from 'react';
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
 import App from '../App';
 import { buildBackup, restoreBackup } from '../utils/backup';
 import { groupLabel } from '../utils/rollGroups';
@@ -11,6 +11,7 @@ import type { RollHistoryItem } from '../hooks/useDiceState';
 import { SAVED } from '../utils/savedValues';
 import { DieActionStrip } from '../components/DieActionStrip';
 import { useBackToClose } from '../hooks/useBackToClose';
+import { dicePresets } from '../utils/presets';
 import { createShakeDetector } from '../utils/shake';
 import type { DiceData } from '../types';
 
@@ -309,5 +310,55 @@ describe('Table view while a roll with advantage is in the air', () => {
     expect(screen.getByTestId('table-view').querySelector('[title*="ropped"]')).toBeNull();
     land();
     expect(screen.getByTestId('table-view').querySelector('[title*="ropped"]')).not.toBeNull();
+  });
+});
+
+describe('loading a game while Advantage and +5 are on', () => {
+  const chip = (name: RegExp) => screen.getByRole('button', { name });
+  const loadCatan = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Games' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByText('Catan'));
+  };
+  beforeEach(() => {
+    localStorage.setItem('rpgMode', 'true');
+    localStorage.setItem('rollModifier', '5');
+    localStorage.setItem('rollAdvantage', 'advantage');
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('starts it with a plain roll, and Undo brings both back', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    render(<App />);
+    loadCatan();
+    expect(localStorage.getItem('rollModifier')).toBe('0');
+    expect(localStorage.getItem('rollAdvantage')).toBe('normal');
+    expect(document.querySelectorAll('[data-dice-id]')).toHaveLength(2);
+    act(() => { vi.advanceTimersByTime(600); });
+    fireEvent.click(chip(/^Undo/));
+    expect(localStorage.getItem('rollModifier')).toBe('5');
+    expect(localStorage.getItem('rollAdvantage')).toBe('advantage');
+  });
+
+  it('offers Undo even when that game was already out', () => {
+    const catan = dicePresets.find(p => p.name === 'Catan')!.dice.map((d, i) => ({ ...die(), ...d, id: `c${i}` }));
+    localStorage.setItem('defaultDiceSet', JSON.stringify(catan));
+    render(<App />);
+    loadCatan();
+    expect(localStorage.getItem('rollModifier')).toBe('0');
+    expect(chip(/^Undo/)).toBeInTheDocument();
+  });
+
+  it('leaves both alone when it is a past roll that is loaded', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    render(<App />);
+    fireEvent.click(document.querySelector('[data-roll-button]')!);
+    act(() => { vi.advanceTimersByTime(ROLL_DURATION_MS + 200); });
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'History' }));
+    fireEvent.click(screen.getByRole('button', { description: /load its dice/ }));
+    expect(screen.getByText('Loaded dice from History')).toBeInTheDocument();
+    expect(localStorage.getItem('rollModifier')).toBe('5');
+    expect(localStorage.getItem('rollAdvantage')).toBe('advantage');
   });
 });

@@ -11,7 +11,7 @@ roll, surprise sounds or accidental clears. These it did a little.
 | 1 | Put invisible buttons on the dice | The first tap near a die's corner pressed a button nobody could see yet: remove, copy, settings or hold. With 50 dice, half of each die held it | Fixed: the first tap only shows the buttons |
 | 2 | Wipe the game when the page reloads | With default dice set, a reload mid-game put all dice back to their first faces, with nothing said | Fixed: matching dice keep their faces and holds |
 | 3 | Ignore what I typed and roll something else | "fireball" in the roll box: Roll rolled the old dice and said nothing | Fixed: it still rolls (owner, 2026-11-10), and says it can't read the roll |
-| 4 | Carry one game's rules into the next | ADV and +5 stay on when Catan loads | Not changed: goal in the stories write-up |
+| 4 | Carry one game's rules into the next | ADV and +5 stay on when Catan loads | Fixed: a game starts with a plain roll |
 | 5 | Change a die that says HELD | Held mid-roll, a die stopped on its old number, then jumped | Fixed: it shows what it rolled |
 | 6 | Roll again over the result | A 2.5-second shake rolled three times | Fixed: one roll a shake |
 | 7 | Put another button where Roll was | At 360 px a die's sheet covers Roll after Hold | Left: the sheet was Daren's pick (2026-11-10) |

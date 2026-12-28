@@ -787,6 +787,13 @@ function App() {
     const loaded = sanitizeDiceList(config);
     const before = diceList;
     const nameBefore = loadedSet;
+    // A game starts with a plain roll: Advantage and +5 left over from D&D took
+    // one of Catan's dice off its total (review 2026-12-28)
+    const leftOver = rpgMode && (modifier !== 0 || rollAdvantage !== 'normal') ? { modifier, advantage: rollAdvantage } : null;
+    if (leftOver) {
+      setModifier(0);
+      setRollAdvantage('normal');
+    }
     setDiceList(loaded);
     setLoadedSet(setName ? { name: setName, signature: diceSignature(loaded) } : null);
     if (setName) {
@@ -795,10 +802,18 @@ function App() {
         trackEvent('preset_loaded', { presetName: setName });
       }
     }
-    // Say which set just loaded; Undo puts back the dice that were out
+    // Say which set just loaded; Undo puts back the dice and roll type that were out
     const changed = before.length > 0 && diceSignature(before) !== diceSignature(loaded);
     const row = changed ? keepReplaced(before, loaded) : undefined;
-    if (changed) offerUndo(setName ? `Loaded ${setName}` : 'Loaded dice', () => { if (row) removeDeleted(row); bringBackDice(before); setLoadedSet(nameBefore); }, { big: true, deletedIds: row ? [row] : [] });
+    if (changed || leftOver) offerUndo(setName ? `Loaded ${setName}` : 'Loaded dice', () => {
+      if (row) removeDeleted(row);
+      bringBackDice(before);
+      setLoadedSet(nameBefore);
+      if (leftOver) {
+        setModifier(leftOver.modifier);
+        setRollAdvantage(leftOver.advantage);
+      }
+    }, { big: true, deletedIds: row ? [row] : [] });
     else if (setName) showToast(`Loaded ${setName}`);
     setModalOpen(null);
     setMenuOpen(false);
