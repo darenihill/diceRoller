@@ -60,7 +60,7 @@ export const CustomizeModal: React.FC<CustomizeModalProps> = ({
     <Modal isOpen={isOpen} onClose={onClose} title="Customize">
       <div>
         <h3 className={modalStyles.sectionHeaderFirst}>Themes</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, max(5.5rem, calc(50% - 6px))), 1fr))', gap: 12 }}>
           <button 
             className={`md-card ${styles.setCard}`} 
             style={{ margin: 0, padding: '16px 8px', backgroundColor: '#1E1E1E', color: '#FFF', outline: theme === 'theme-dark' ? SELECTED_OUTLINE : undefined, outlineOffset: 2 }}

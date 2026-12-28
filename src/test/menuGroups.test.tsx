@@ -35,6 +35,13 @@ describe('menu groups on a phone', () => {
   });
 });
 
+// On a phone held sideways the top row was off the screen (review 2026-12-27)
+it('the menu never grows past the top of the screen, and opens beside its button on a short one', () => {
+  const css = readFileSync('src/components/SidebarMenu.module.css', 'utf8');
+  expect(css).toMatch(/\.menu \{[^}]*max-height: calc\(100dvh - 112px\);\s*overflow-y: auto;/);
+  expect(css).toMatch(/\(min-width: 469px\) and \(max-height: 500px\) \{\s*\.menu \{\s*bottom: 8px;\s*left: calc\(104px/);
+});
+
 // Owner, 2026-12-21: three tiles beside two groups of four looked wrong
 describe('the menu holds four tiles in each group', () => {
   it('App, Settings and Saves have four each', () => {

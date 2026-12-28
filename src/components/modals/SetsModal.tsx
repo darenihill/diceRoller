@@ -40,7 +40,7 @@ export const SetsModal: React.FC<SetsModalProps> = ({
         {userSaves.length > 0 && (
           <>
             <h3 className={modalStyles.sectionHeaderFirst}>Your games</h3>
-            <div className={styles.setsGrid}>
+            <div className={`${styles.setsGrid} ${styles.savesGrid}`}>
               {userSaves.map((config) => (
                 <div key={config.name} className={`md-card ${styles.setCard} ${styles.saveCard} ${lit.includes(config.name) ? 'just-back' : ''}`}>
                   <button className={styles.saveCardBtn} onClick={() => onLoadSet(config.config, config.name)}>
