@@ -18,6 +18,9 @@ interface ColorPickerProps {
   label: string;
   /** Shows a "Same as the die" chip in this color (face colors only) */
   sameAs?: string;
+  /** What the color is for, when the same picker can move to another face:
+   *  a code left half typed for one face never shows under the next */
+  subject?: string;
 }
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -48,7 +51,7 @@ function hslToHex(h: number, l: number): string {
   return '#' + [f(0), f(8), f(4)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
 }
 
-export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, label, sameAs }) => {
+export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, label, sameAs, subject = '' }) => {
   const id = useId();
   const isSame = value === 'transparent';
   const isPreset = COLORS.some(c => c.toUpperCase() === value.toUpperCase());
@@ -73,7 +76,19 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, label
     setHue(hsl.h); setLight(hsl.l);
     onChange(code.toUpperCase());
   };
+  // A color changed some other way (Undo, "Color every face differently", another
+  // face in this place) clears what was typed; typing the code itself doesn't
+  const [seen, setSeen] = useState({ value, subject });
+  if (seen.value !== value || seen.subject !== subject) {
+    setSeen({ value, subject });
+    if (draft !== null && (seen.subject !== subject || draft.toUpperCase() !== value.toUpperCase())) clearCode();
+  }
+  const shownCode = draft ?? (HEX.test(value) ? value.toUpperCase() : hslToHex(hue, light));
   const typeCode = (raw: string) => {
+    // A letter typed into a full code would push its last one off and still read
+    // as a color, so a full box takes no more
+    const full = shownCode.length === 7 && raw.length > 7;
+    if (full && [...`${shownCode} `].some((_, i) => raw.startsWith(shownCode.slice(0, i)) && raw.endsWith(shownCode.slice(i)))) return;
     // A pasted code often brings a space along
     const next = `#${raw.replace(/[#\s]/g, '')}`.slice(0, 7);
     setDraft(next);
@@ -125,7 +140,7 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, label
         <button
           type="button"
           className={`${styles.dot} ${styles.custom}`}
-          onClick={() => setShowSliders(o => !o)}
+          onClick={() => { clearCode(); setShowSliders(o => !o); }}
           aria-label="Custom color"
           aria-pressed={isCustom}
           aria-expanded={showSliders}
@@ -143,7 +158,8 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, label
             <input
               className={`${styles.hex} ${badCode ? styles.hexInvalid : ''}`}
               aria-label="Color code"
-              value={draft ?? (HEX.test(value) ? value.toUpperCase() : hslToHex(hue, light))}
+              value={shownCode}
+              onFocus={e => e.currentTarget.select()}
               autoComplete="off"
               autoCorrect="off"
               spellCheck={false}

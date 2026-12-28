@@ -1,7 +1,8 @@
 let pressed = false;
 if (typeof window !== 'undefined') {
   window.addEventListener('pointerdown', () => { pressed = true; }, true);
-  for (const end of ['pointerup', 'pointercancel']) window.addEventListener(end, () => { pressed = false; }, true);
+  // A key means the finger is up, even if its pointerup never came
+  for (const end of ['pointerup', 'pointercancel', 'keydown']) window.addEventListener(end, () => { pressed = false; }, true);
 }
 
 /**

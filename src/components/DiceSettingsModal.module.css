@@ -103,13 +103,13 @@
 }
 
 /* At 1 or 1000 faces there is no further to go */
-.stepperBtn:disabled {
+.stepperBtn[aria-disabled='true'] {
   opacity: 0.38;
   cursor: default;
 }
 
 @media (hover: hover) {
-  .stepperBtn:not(:disabled):hover {
+  .stepperBtn:not([aria-disabled='true']):hover {
     background-color: var(--md-sys-color-surface-hover);
   }
 }

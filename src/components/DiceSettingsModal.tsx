@@ -129,7 +129,12 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
   /** Leaving the faces box puts the die's own count back, so a number it couldn't take is named */
   const leaveFacesBox = () => {
     const typed = facesDraft?.trim() ? Number(facesDraft) : NaN;
-    if (typed < MIN_FACES || typed > MAX_FACES) afterPress(() => onNote?.(`A die can have ${MIN_FACES} to ${MAX_FACES} faces.`));
+    const own = dice.customFaces.length;
+    if (typed < MIN_FACES || typed > MAX_FACES) afterPress(() => {
+      // The tap that left the box was Undo: "Faces are back" is the news then
+      if (latestDice.current.customFaces.length > own) return;
+      onNote?.(`A die can have ${MIN_FACES} to ${MAX_FACES} faces.`);
+    });
     setFacesDraft(null);
   };
 
@@ -449,8 +454,9 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                   </span>
                 )}
               </label>
+              {/* aria-disabled, not disabled: the keyboard's place isn't lost at 1 or 1000 */}
               <div className={styles.stepperRow}>
-                <button className={styles.stepperBtn} onClick={() => setFaces(dice.faces - 1)} disabled={dice.faces <= MIN_FACES} title="Decrease faces">
+                <button className={styles.stepperBtn} onClick={() => { if (dice.faces > MIN_FACES) setFaces(dice.faces - 1); }} aria-disabled={dice.faces <= MIN_FACES} title="Decrease faces">
                   <Minus size={18} strokeWidth={2.5} />
                 </button>
                 <input 
@@ -468,7 +474,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                   onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
                   className={styles.stepperInput}
                 />
-                <button className={styles.stepperBtn} onClick={() => setFaces(dice.faces + 1)} disabled={dice.faces >= MAX_FACES} title="Increase faces">
+                <button className={styles.stepperBtn} onClick={() => { if (dice.faces < MAX_FACES) setFaces(dice.faces + 1); }} aria-disabled={dice.faces >= MAX_FACES} title="Increase faces">
                   <Plus size={18} strokeWidth={2.5} />
                 </button>
               </div>
@@ -647,6 +653,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                     label={`Color for face ${activeFace + 1}`}
                     value={activeFaceColour}
                     sameAs={dice.color}
+                    subject={parseFaceContent(dice.customFaces[activeFace] ?? '').content}
                     onChange={(color) => updateCustomFaceColor(activeFace, color)}
                   />
                 </div>

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { FacesHarness } from './facesHarness';
+import { DiceSettingsModal } from '../components/DiceSettingsModal';
 import { ColorPicker } from '../components/ColorPicker';
 import { SaveDialog } from '../components/modals/SaveDialog';
 import { TypeRollBox } from '../components/TypeRollBox';
@@ -35,7 +36,7 @@ describe('Number of faces (forms review, 2026-12-28)', () => {
     leave(faces());
     expect(faces().value).toBe('1000');
     expect(screen.getByText(/1 to 1000 faces/)).toBeInTheDocument();
-    expect(screen.getByTitle('Increase faces')).toBeDisabled();
+    expect(screen.getByTitle('Increase faces')).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('names 0 as out of range, and says nothing for an empty box or a good number', () => {
@@ -56,7 +57,43 @@ describe('Number of faces (forms review, 2026-12-28)', () => {
     fireEvent.change(faces(), { target: { value: '1e3' } });
     expect(now().faces).toBe(1000);
     fireEvent.change(faces(), { target: { value: '1' } });
-    expect(screen.getByTitle('Decrease faces')).toBeDisabled();
+    expect(screen.getByTitle('Decrease faces')).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('keeps the keyboard on − at the end, where another press does nothing', () => {
+    const { now } = openSettings({ faces: 2 });
+    const minus = screen.getByTitle('Decrease faces');
+    minus.focus();
+    fireEvent.click(minus);
+    fireEvent.click(minus);
+    expect(now().faces).toBe(1);
+    expect(minus).toHaveFocus();
+  });
+
+  it('+ at 1000 leaves the die\'s own faces alone', () => {
+    const { now } = openSettings({ faces: 1000, customFaces: ['Sam', 'Ana'] });
+    fireEvent.click(screen.getByTitle('Increase faces'));
+    expect(now().customFaces).toEqual(['Sam', 'Ana']);
+  });
+
+  it('Undo tapped straight from the box is answered with the faces, not the range', () => {
+    for (const undone of [true, false]) {
+      const note = vi.fn();
+      const at = (d: DiceData) => (
+        <DiceSettingsModal dice={d} allDice={[d]} isOpen onClose={() => {}} onUpdate={() => {}} onRemove={() => {}} onClone={() => {}} onNote={note} />
+      );
+      const { rerender } = render(at(die({ faces: 1000 })));
+      const box = screen.getByLabelText(/^Number of faces/);
+      fireEvent.change(box, { target: { value: '5000' } });
+      fireEvent.pointerDown(document.body);
+      fireEvent.blur(box);
+      // Undo sits outside this window: the tap puts the faces back
+      if (undone) rerender(at(die({ customFaces: ['Sam', 'Ana'] })));
+      fireEvent.pointerUp(document.body);
+      act(() => { vi.advanceTimersByTime(1); });
+      expect(note).toHaveBeenCalledTimes(undone ? 0 : 1);
+      cleanup();
+    }
   });
 
   it('lets go of a number box when the page is scrolled over it', () => {
@@ -179,6 +216,41 @@ describe('Color code', () => {
     act(() => { vi.advanceTimersByTime(1); });
     expect(picked).toHaveBeenCalledWith('#E32227');
     expect(screen.queryByText(/#1E88E5/)).toBeNull();
+  });
+
+  it('a bad code goes when the color, or the face it is for, changes another way', () => {
+    const at = (value: string, subject: string) => <ColorPicker label="Face" value={value} subject={subject} sameAs="#384050" onChange={() => {}} />;
+    const { rerender } = render(at('#384050', 'Sam'));
+    const box = () => screen.getByLabelText('Color code') as HTMLInputElement;
+    const typeBad = () => { fireEvent.change(box(), { target: { value: '#12' } }); leave(box()); expect(box()).toHaveAttribute('aria-invalid', 'true'); };
+    typeBad();
+    rerender(at('#0A0B0C', 'Sam'));
+    expect(box().value).toBe('#0A0B0C');
+    typeBad();
+    rerender(at('#0A0B0C', 'Ana'));
+    expect(box().value).toBe('#0A0B0C');
+    typeBad();
+    fireEvent.click(screen.getByRole('button', { name: 'Custom color' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Custom color' }));
+    expect(box().value).toBe('#0A0B0C');
+  });
+
+  it('a color picked from the dots clears a bad code', () => {
+    const { box } = setup();
+    fireEvent.change(box, { target: { value: '#12' } });
+    leave(box);
+    fireEvent.click(screen.getByRole('button', { name: 'Red' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Custom color' }));
+    expect((screen.getByLabelText('Color code') as HTMLInputElement).value).toBe('#384050');
+  });
+
+  it('a full code takes no letter in its middle, and a pasted one replaces it', () => {
+    const { picked, box } = setup();
+    fireEvent.change(box, { target: { value: '#384F050' } });
+    expect(picked).not.toHaveBeenCalled();
+    expect(box.value).toBe('#384050');
+    fireEvent.change(box, { target: { value: ' #1E88E5' } });
+    expect(picked).toHaveBeenLastCalledWith('#1E88E5');
   });
 
   it('Enter puts the keyboard away', () => {
