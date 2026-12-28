@@ -70,6 +70,7 @@ these words; `src/test/oneName.test.tsx` checks the main ones.
 | game (saved dice); Games dialog with "Your games" and "Popular games" | save (as a noun), preset, set, configuration, ready-made game |
 | die (one), dice (more) | "dice" for one die |
 | hold / release | lock, unheld |
+| load (put dice on screen: a game, a past roll, a typed roll) | put out, open |
 | RPG mode | RPG Mode, D&D mode |
 | Customize (the app) | Settings, Customize App |
 | die settings (one die) | Dice Settings, gear menu |
@@ -91,6 +92,9 @@ these words; `src/test/oneName.test.tsx` checks the main ones.
 | except the two die settings tabs: "Die Settings", "Custom Faces" (owner, 2026-11-10) | |
 
 Messages are short and plain, with no "!": "Backup exported", "Link copied".
+They follow the hub's wording standard (app standard 22): what's true now, then
+the fix if there is one ("Not saved. Remove a saved roll first (20 max).").
+`src/test/wording.test.ts` checks for the app acting like a person.
 The menu's group heading "Saves" stays: it names the group of saving
 actions (owner's pick, 2026-11-07), not saved dice.
 

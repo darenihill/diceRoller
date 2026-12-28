@@ -13,6 +13,6 @@ export function targetNote(text: string): string | null {
   if (skipped.length === 0) return null;
   const names = skipped.map(s => `“${s}”`).join(', ');
   const verb = skipped.length === 1 ? "isn't a whole number" : "aren't whole numbers";
-  const still = counts.length > 0 ? ` Still counting: ${counts.join(', ')}.` : ' Nothing counts yet.';
+  const still = counts.length > 0 ? ` Targets: ${counts.join(', ')}.` : ' No targets set.';
   return `${names} ${verb}.${still}`;
 }

@@ -48,7 +48,7 @@ export function parseRollNotation(input: string): ParseResult {
     // as it was typed: "roll with" read back as "rollwith" (fresh eyes, 2026-12-27)
     const word = s.split(/\s+/).find(w => /[^0-9d+-]/.test(w)) ?? '';
     const bad = /^[a-z]+$/.test(word) ? word : word.match(/[^0-9d+-]+/)?.[0];
-    return { ok: false, note: bad ? `The app can't read "${bad}". ${EXAMPLES}` : `That roll has something the app can't read. ${EXAMPLES}` };
+    return { ok: false, note: bad ? `Can't read "${bad}". ${EXAMPLES}` : `Can't read that roll. ${EXAMPLES}` };
   }
 
   const groups: DiceGroup[] = [];
@@ -58,7 +58,7 @@ export function parseRollNotation(input: string): ParseResult {
     const body = term.replace(/^[+-]/, '');
     const dice = body.match(/^(\d*)d(\d+)$/);
     if (dice) {
-      if (sign < 0) return { ok: false, note: 'You can add dice, not take them away.' };
+      if (sign < 0) return { ok: false, note: "Can't subtract dice. Try a number, like 2d6-1." };
       const count = dice[1] === '' ? 1 : parseInt(dice[1], 10);
       const faces = parseInt(dice[2], 10);
       if (count < 1) return { ok: false, note: 'Roll at least one die.' };
@@ -69,12 +69,12 @@ export function parseRollNotation(input: string): ParseResult {
     } else if (/^\d+$/.test(body)) {
       modifier += sign * parseInt(body, 10);
     } else {
-      return { ok: false, note: `"${body}" isn't a roll the app can read. ${EXAMPLES}` };
+      return { ok: false, note: `Can't read "${body}". ${EXAMPLES}` };
     }
   }
 
   if (groups.length === 0) return { ok: false, note: `Add some dice, like 2d6+3.` };
-  if (Math.abs(modifier) > MAX_MODIFIER) return { ok: false, note: `Keep the plus or minus under ${MAX_MODIFIER + 1}.` };
+  if (Math.abs(modifier) > MAX_MODIFIER) return { ok: false, note: `The largest modifier is ${MAX_MODIFIER}.` };
 
   let doubled = false;
   if (advantage !== 'normal') {

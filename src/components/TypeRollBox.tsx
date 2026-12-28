@@ -122,8 +122,8 @@ export const TypeRollBox = ({ onRoll, onPutOut, disabled = false, savedRolls = [
             type="submit"
             className={`md-button md-button-surface ${onPutOut ? styles.add : styles.go}`}
             disabled={disabled || !text.trim()}
-            aria-label={onPutOut ? 'Put out these dice' : undefined}
-            title={onPutOut ? 'Put out these dice, then tap Roll' : undefined}
+            aria-label={onPutOut ? 'Load these dice' : undefined}
+            title={onPutOut ? 'Load these dice' : undefined}
           >
             {onPutOut ? <Plus size={22} strokeWidth={2.5} aria-hidden="true" /> : 'Roll'}
           </button>

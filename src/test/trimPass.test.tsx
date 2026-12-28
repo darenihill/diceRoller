@@ -30,9 +30,9 @@ describe('Usage stats move into History', () => {
 
   it('Stats shows before any roll, where History says No rolls yet', () => {
     render(<HistoryModal isOpen onClose={() => {}} rollHistory={[]} onClearHistory={() => {}} />);
-    expect(screen.getByText('No rolls yet. Each roll shows here.')).toBeInTheDocument();
+    expect(screen.getByText('No rolls yet. Tap Roll to start.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Stats' }));
-    expect(screen.queryByText('No rolls yet. Each roll shows here.')).toBeNull();
+    expect(screen.queryByText('No rolls yet. Tap Roll to start.')).toBeNull();
     expect(screen.getByText('Total rolls')).toBeInTheDocument();
   });
 

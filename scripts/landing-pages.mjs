@@ -61,7 +61,7 @@ export function renderPage(template, page) {
     page.body.trim(),
     `<nav class="landing-more" aria-label="More dice rollers">${others}</nav>`,
     '</article>',
-    '<noscript><p class="landing-article">This app needs JavaScript enabled to roll dice.</p></noscript>',
+    '<noscript><p class="landing-article">Turn on JavaScript to roll dice.</p></noscript>',
   ].join('\n    ');
   html = html.replace(/<noscript>[\s\S]*?<\/noscript>/, () => article);
   return html;

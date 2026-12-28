@@ -153,7 +153,7 @@ describe('Removing one die', () => {
     tap('Recently deleted');
     tap('Restore Chore');
     expect(rows()).toEqual(['die:Chore']);
-    expect(screen.getByText(/You can have up to 50 dice/)).toBeTruthy();
+    expect(screen.getByText('Not restored. Remove a die first (50 max).')).toBeTruthy();
   });
 
   it('with no name goes by its faces', () => {
@@ -262,7 +262,7 @@ describe('A second open tab', () => {
 
 it('an empty Recently deleted says replaced things wait there too', () => {
   render(<RecentlyDeletedModal isOpen onClose={() => {}} items={[]} onRestore={() => {}} />);
-  expect(screen.getByText('Nothing here. What you delete, clear or replace waits here for 30 days.')).toBeTruthy();
+  expect(screen.getByText('Nothing here. Deleted and replaced items stay 30 days.')).toBeTruthy();
 });
 
 vi.setConfig({ testTimeout: 15000 });

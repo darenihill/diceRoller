@@ -218,8 +218,8 @@ describe('Help', () => {
     render(<HelpModal isOpen onClose={() => {}} />);
     const items = screen.getAllByRole('listitem').map(li => li.textContent ?? '');
     const games = items.findIndex(t => t.startsWith('Games:'));
-    expect(items[games + 1]).toBe('A 7 in Catan: In Catan or Cities & Knights, a roll of 7 shows 🎯 and what to do just above Roll, until the next roll.');
-    expect(items.filter(t => /Robber|roll of 7/.test(t))).toHaveLength(1);
+    expect(items[games + 1]).toBe('A 7 in Catan: In Catan or Cities & Knights, a 7 shows the robber steps above Roll until the next roll.');
+    expect(items.filter(t => /robber|roll of 7/i.test(t))).toHaveLength(1);
   });
 });
 
