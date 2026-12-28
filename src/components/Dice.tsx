@@ -146,10 +146,13 @@ const DiceComponent: React.FC<DiceProps> = ({
         return tempValue.toString();
       }
     }
+    // Held while it tumbles: it stops on the number it rolled, not the last
+    // one, which changed under its HELD tag as the others landed (inversion review 2026-12-28)
+    const stopped = isRolling && dice.held;
     if (dice.customFaces.length > 0) {
-      return dice.customFaces[dice.currentFaceIndex ?? 0];
+      return dice.customFaces[(stopped ? dice.targetFaceIndex : undefined) ?? dice.currentFaceIndex ?? 0];
     }
-    return dice.numberValue.toString();
+    return ((stopped ? dice.targetValue : undefined) ?? dice.numberValue).toString();
   };
   const displayText = getDisplayText();
 
@@ -263,12 +266,13 @@ const DiceComponent: React.FC<DiceProps> = ({
       role="group"
       aria-label={`${dieName} showing ${spokenFace}${dice.held ? ', held' : ''}`}
       // A tap shows the die's buttons; only the lock button holds it, so
-      // Settings and Roll this die are easy to reach on a phone (owner, 2026-11-06)
+      // Settings and Roll this die are easy to reach on a phone (owner, 2026-11-06).
+      // On the finished tap, not as the finger lands: that woke the unseen button
+      // under it, so a first tap near a corner removed the die (inversion review 2026-12-28)
       onClick={(e) => {
         if ((e.target as HTMLElement).closest('button')) return;
         onReveal();
       }}
-      onTouchStart={() => onReveal()}
       layout
       initial={glided && !calm ? false : { scale: 0 }}
       // A die dropped by Advantage or Disadvantage sinks back a little (Material 3 emphasized easing)

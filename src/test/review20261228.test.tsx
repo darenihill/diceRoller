@@ -10,6 +10,7 @@ import { DiceSettingsModal } from '../components/DiceSettingsModal';
 import type { RollHistoryItem } from '../hooks/useDiceState';
 import { SAVED } from '../utils/savedValues';
 import { DieActionStrip } from '../components/DieActionStrip';
+import { createShakeDetector } from '../utils/shake';
 import type { DiceData } from '../types';
 
 const die = (over: Partial<DiceData> = {}): DiceData => ({
@@ -160,6 +161,71 @@ describe('on the main screen', () => {
     render(<App />);
     menu('Set default');
     expect(JSON.parse(localStorage.getItem(SAVED.defaultSet)!).map((d: DiceData) => d.held)).toEqual([false, false]);
+  });
+});
+
+describe('no surprises', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => vi.useRealTimers());
+  const out = (dice: DiceData[]) => localStorage.setItem(SAVED.games, JSON.stringify({ systemAutosave: { name: 'systemAutosave', config: dice } }));
+  const faces = () => [...document.querySelectorAll('[data-dice-id]')].map(e => e.getAttribute('aria-label'));
+  const big = () => fireEvent.click(document.querySelector('[data-roll-button]')!);
+
+  it('default dice in the middle of a game keep their faces and holds after a reload', () => {
+    const mine = [die({ numberValue: 5, held: true }), die({ id: 'b', numberValue: 2 })];
+    localStorage.setItem(SAVED.defaultSet, JSON.stringify([die({ numberValue: 1 }), die({ id: 'c', numberValue: 1 })]));
+    out(mine);
+    render(<App />);
+    expect(faces()).toEqual(['Red showing 5, held', 'Red showing 2']);
+  });
+
+  it('a touch alone presses nothing and shows no buttons; the finished tap does', () => {
+    out([die()]);
+    localStorage.setItem('dieButtonsShown', 'true');
+    render(<App />);
+    const el = document.querySelector('[data-dice-id]')!;
+    const before = el.className;
+    fireEvent.touchStart(el);
+    expect(el.className).toBe(before);
+  });
+
+  it("a typed roll that can't be read says so while the dice roll", () => {
+    localStorage.setItem(SAVED.rpgMode, 'true');
+    render(<App />);
+    fireEvent.change(screen.getByRole('textbox', { name: /^Type a roll/ }), { target: { value: 'fireball' } });
+    big();
+    expect(screen.getByText(/Can't read "fireball"/)).toBeInTheDocument();
+  });
+
+  it('Roll with no dice says what to do', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    act(() => { vi.advanceTimersByTime(8000); });
+    big();
+    expect(screen.getByText('Add a die first')).toBeInTheDocument();
+  });
+
+  it('a die held as it tumbles shows the number it rolled', () => {
+    out([die()]);
+    render(<App />);
+    big();
+    fireEvent.click(screen.getByRole('button', { name: 'Hold Red' }));
+    const [held] = faces();
+    act(() => { vi.advanceTimersByTime(ROLL_DURATION_MS + 600); });
+    expect(held).toMatch(/, held$/);
+    expect(faces()).toEqual([held]);
+  });
+});
+
+describe('a long shake', () => {
+  it('rolls once, and the next one rolls again', () => {
+    const isShake = createShakeDetector();
+    const at = (t: number, x: number) => isShake({ x, y: 0, z: 0, includesGravity: false, t });
+    let rolls = 0;
+    for (let t = 0; t <= 3500; t += 50) if (at(t, t % 200 === 0 ? 25 : 4)) rolls++;
+    expect(rolls).toBe(1);
+    expect(at(4500, 25)).toBe(true);
   });
 });
 

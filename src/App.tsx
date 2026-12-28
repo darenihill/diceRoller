@@ -488,9 +488,12 @@ function App() {
           // and let Undo bring those back
           const autosaved = getSystemAutosave();
           const last = autosaved ? sanitizeDiceList(autosaved.config) : [];
-          setDiceList(parsed);
+          // The default dice themselves, out when the app last closed, keep their
+          // faces and holds: a reload mid-game reset them (inversion review 2026-12-28)
+          const same = last.length > 0 && diceSignature(last) === diceSignature(parsed);
+          setDiceList(same ? last : parsed);
           nameOpened(parsed);
-          if (last.length > 0 && diceSignature(last) !== diceSignature(parsed)) {
+          if (last.length > 0 && !same) {
             // The dice from last time also wait in Recently deleted: an edit
             // was gone for good once the bar went (review 2026-12-22)
             const row = keepOpenedOver(last);
@@ -1416,6 +1419,12 @@ function App() {
         handleTypedRoll(typed.roll);
         return;
       }
+      // The dice on screen roll instead (owner, 2026-11-10), so say why (standard 4)
+      showToast(typed.note);
+    }
+    if (diceList.length === 0) {
+      showToast('Add a die first');
+      return;
     }
     const hasUnheldDice = diceList.some(d => !d.held);
     // Every die held: nothing would change, so say why instead of logging a
@@ -1489,7 +1498,7 @@ function App() {
   const overlayOpenRef = useRef(overlayOpen);
   useEffect(() => {
     handleRollRef.current = handleRoll;
-    overlayOpenRef.current = overlayOpen;
+    overlayOpenRef.current = overlayOpen || addMenuOpen;
   });
 
   useEffect(() => {

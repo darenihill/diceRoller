@@ -234,6 +234,10 @@
 }
 
 @media (hover: none) {
+  /* A finger counts as hovering as it lands, before the buttons show */
+  .dice:hover:not(.revealed):not(:focus-within) .actionBtn {
+    pointer-events: none;
+  }
   .dice.revealed .unlockIcon {
     opacity: 1 !important;
   }
