@@ -63,6 +63,42 @@ export function getFaceImages(): FaceImageMap {
   return read();
 }
 
+/** Pictures on the dice this tab shows (App.tsx) */
+let onScreenIds = new Set<string>();
+
+/** Tells the store which dice are out, so another tab can't let their pictures go */
+export function showFaceImagesOf(dice: { customFaces: string[] }[]) {
+  onScreenIds = new Set(dice.flatMap(d => d.customFaces.flatMap(f => [...f.matchAll(IMAGE_REF_RE)].map(m => m[1]))));
+}
+
+/**
+ * Reads the store afresh, as another tab may have written it. That tab can't
+ * see the dice out here, so a picture it let go goes back when it is on them
+ * or held for an Undo (weekend review 2026-12-26). A store that is gone
+ * altogether was erased on purpose: nothing goes back.
+ */
+function refresh(): FaceImageMap {
+  const before = cache;
+  cache = null;
+  const now = read();
+  if (!before || readItem(STORAGE_KEY) === null) return now;
+  dropEndedHolds();
+  const back = Object.entries(before).filter(([id]) => !(id in now) && (onScreenIds.has(id) || heldForUndo.has(id)));
+  // Nothing of the other tab's goes to make room here: two full tabs would
+  // take each other's pictures out in turn, without end
+  const room = MAX_FACE_IMAGES - Object.keys(now).length;
+  if (back.length > 0 && room > 0) withRoom(() => write({ ...now, ...Object.fromEntries(back.slice(0, room)) }));
+  return read();
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', e => {
+    if ((e.key !== STORAGE_KEY && e.key !== null) || (e.storageArea && e.storageArea !== localStorage)) return;
+    refresh();
+    listeners.forEach(l => l());
+  });
+}
+
 const IMAGE_REF_RE = /:img:([a-z0-9]{1,16})/g;
 
 /** Pictures an Undo bar can still put back, with when that offer ends */
@@ -149,7 +185,7 @@ export function addFaceImage(dataUrl: string, onScreen: { customFaces: string[] 
   if (!sanitizeFaceImages({ x: dataUrl }).x) return null;
   // Read afresh: a tab open since before another tab added a picture wrote
   // its older list back without it (review 2026-12-24)
-  cache = null;
+  refresh();
   dropEndedHolds();
   const id = generateId();
   // Pictures only Recently deleted still names give way to a new one
@@ -172,8 +208,7 @@ export function addFaceImage(dataUrl: string, onScreen: { customFaces: string[] 
  */
 export function pruneFaceImages(onScreen: { customFaces: string[] }[] = [], onScreenIsCurrent = false): number {
   // Read afresh, so a picture another tab just added is seen
-  cache = null;
-  const all = read();
+  const all = refresh();
   if (Object.keys(all).length === 0) return 0;
   dropEndedHolds();
   const inUse = scanInUse(onScreen, onScreenIsCurrent);
@@ -185,17 +220,22 @@ export function pruneFaceImages(onScreen: { customFaces: string[] }[] = [], onSc
 }
 
 /**
- * Merges pictures from a backup. The backup's pictures come first, so none of
- * them is dropped for the cap ahead of a picture already here. Returns false
- * when any picture couldn't be kept.
+ * Merges pictures from a backup. When they don't all fit, pictures no face
+ * names any more make room, then ones only Recently deleted names, as for a
+ * picture just added (weekend review 2026-12-26). The backup's pictures come
+ * first, so none of them is dropped for the cap ahead of a picture already
+ * here. `inUse` is dice whose pictures stay though storage may no longer name
+ * them. Returns false when any picture couldn't be kept.
  */
-export function importFaceImages(input: unknown): boolean {
+export function importFaceImages(input: unknown, inUse: { customFaces: string[] }[] = []): boolean {
   const incoming = sanitizeFaceImages(input);
-  cache = null;
-  const current = read();
-  const merged = sanitizeFaceImages({ ...incoming, ...Object.fromEntries(Object.entries(current).filter(([id]) => !(id in incoming))) });
-  const allKept = Object.keys(merged).length === Object.keys({ ...current, ...incoming }).length;
-  return write(merged) && allKept;
+  refresh();
+  const withMine = (mine: FaceImageMap): FaceImageMap =>
+    ({ ...incoming, ...Object.fromEntries(Object.entries(mine).filter(([id]) => !(id in incoming))) });
+  const fits = (all: FaceImageMap) => Object.keys(all).length <= MAX_FACE_IMAGES && write(all);
+  if (fits(withMine(read())) || withRoom(() => fits(withMine(usedFaceImages(inUse))))) return true;
+  write(sanitizeFaceImages(withMine(usedFaceImages(inUse))));
+  return false;
 }
 
 function subscribe(listener: () => void) {

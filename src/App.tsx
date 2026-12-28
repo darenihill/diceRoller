@@ -12,7 +12,7 @@ import { TYPED_DIE_COLOR, parseRollNotation, type TypedRoll } from './utils/roll
 import { SidebarMenu } from './components/SidebarMenu';
 import { DiceSettingsModal } from './components/DiceSettingsModal';
 import { generateId, calculateGridDimensions, scaleGridDimensions, sanitizeDiceScale, sanitizeDiceList, withoutFaceImages, parseFaceContent, faceScores } from './utils/diceUtils';
-import { holdFaceImageForUndo, pruneFaceImages, releaseFaceImageHolds } from './utils/faceImages';
+import { holdFaceImageForUndo, pruneFaceImages, releaseFaceImageHolds, showFaceImagesOf } from './utils/faceImages';
 import { DieActionStrip } from './components/DieActionStrip';
 import { playRollSequence, playLandNow, scheduleLandingBuzz } from './utils/soundEffects';
 import { BUZZ_KEY, BUZZ_SHOWN_KEY, canBuzz, isBuzzLink } from './utils/buzz';
@@ -39,9 +39,10 @@ import { InstallModal } from './components/modals/InstallModal';
 import { useInstallApp } from './hooks/useInstallApp';
 import { useUndo, dieLabel, UNDO_WINDOW_MS } from './hooks/useUndo';
 import { UndoBar } from './components/UndoBar';
+import { Message } from './components/Message';
 import { DialogNoticeContext } from './components/dialogNoticeContext';
 import { RecentlyDeletedModal } from './components/modals/RecentlyDeletedModal';
-import { addDeleted, removeDeleted, returnDeleted, keepLeftRolls, dropExpired, useDeleted, deletedName, rollsLabel, mergeRolls, type DeletedItem } from './utils/recentlyDeleted';
+import { readDeleted, addDeleted, removeDeleted, returnDeleted, keepLeftRolls, dropExpired, useDeleted, deletedName, rollsLabel, mergeRolls, type DeletedItem } from './utils/recentlyDeleted';
 import { spokenTotal } from './utils/totalMath';
 import { ShareModal } from './components/modals/ShareModal';
 import { TableView } from './components/TableView';
@@ -87,7 +88,7 @@ function App() {
     rpgMode, toggleRpgMode, rollAdvantage, setRollAdvantage,
     targetHighlight, setTargetHighlight,
     addDice, removeDice, updateDice, toggleHold, releaseAll,
-    clearAllDice, rollDice, clearHistory, restoreHistory, toast, showToast, insertDiceAt, restoreDice, gameNameRef
+    clearAllDice, rollDice, clearHistory, restoreHistory, toast, showToast, hideToast, insertDiceAt, restoreDice, gameNameRef
   } = useDiceState();
   const { offer: undoOffer, offerUndo, runUndo: takeBack, dismiss: dismissUndo, pause: pauseUndo, resume: resumeUndo, paused: undoPaused, elapsed: undoElapsed } = useUndo();
   // Undo says what came back ("d20 is back"), as the standard asks
@@ -95,6 +96,11 @@ function App() {
     const back = takeBack();
     if (back) showToast(back);
   };
+  // A message shows above an Undo bar that is up, instead of running out of
+  // time behind it (weekend review 2026-12-26). One from before the action
+  // the bar is about goes, as it always has
+  const undoKey = undoOffer?.key;
+  useLayoutEffect(() => { if (undoKey !== undefined) hideToast(); }, [undoKey, hideToast]);
 
   // What Undo or Restore brought back lights up for a moment (standard 2):
   // dice by their id, games by their name
@@ -202,7 +208,7 @@ function App() {
   // The dice a finished roll used, so the Roll button can tell when they change
   const [rolledSignature, setRolledSignature] = useState<string | null>(null);
   const latestDiceRef = useRef<DiceData[]>([]);
-  useEffect(() => { latestDiceRef.current = diceList; }, [diceList]);
+  useEffect(() => { latestDiceRef.current = diceList; showFaceImagesOf(diceList); }, [diceList]);
   const latestHistoryRef = useRef<RollHistoryItem[]>([]);
   useEffect(() => { latestHistoryRef.current = rollHistory; }, [rollHistory]);
   // Pictures no face names any more are let go from the device: when the app
@@ -1246,6 +1252,27 @@ function App() {
     }
   };
 
+  // Undo puts a saved roll back in its place. The list can have filled up, or
+  // the name been used again, while the bar was up: a 21st roll was lost on the
+  // next visit, and a taken name lost this one (weekend review 2026-12-26)
+  const latestSavedRollsRef = useRef(savedRolls);
+  useEffect(() => { latestSavedRollsRef.current = savedRolls; }, [savedRolls]);
+  const putBackSavedRoll = (roll: SavedRoll, place: number, row: string): string | null | void => {
+    const now = latestSavedRollsRef.current;
+    // Another tab brought it back already
+    if (now.some(r => r.name === roll.name && r.text === roll.text)) { removeDeleted(row); return; }
+    if (now.length >= MAX_SAVED_ROLLS) {
+      // With storage full the row may not have been kept, so it isn't promised
+      const waits = readDeleted().some(item => item.id === row);
+      showToast(`You can keep ${MAX_SAVED_ROLLS} saved rolls. ${waits ? `${roll.name} is in Recently deleted.` : 'Remove one to add another.'}`);
+      return null;
+    }
+    const name = nextFreeRollName(roll.name, now.map(r => r.name));
+    setSavedRolls(list => insertSavedRoll(list, { name, text: roll.text }, place));
+    removeDeleted(row);
+    if (name !== roll.name) return `Back as ${name}`;
+  };
+
   const handleSaveRoll = (roll: SavedRoll) => {
     // A full list never drops an older roll to make room
     if (savedRolls.length >= MAX_SAVED_ROLLS && !savedRolls.some(r => r.name === roll.name)) {
@@ -1258,8 +1285,11 @@ function App() {
     const replaced = savedRolls.find(r => r.name === roll.name);
     if (replaced && replaced.text !== roll.text) {
       // Then the old one waits in Recently deleted, as a replaced game does (stories review 2026-12-25)
-      const row = addDeleted({ kind: 'savedRoll', ...replaced, place: savedRolls.indexOf(replaced) });
+      const place = savedRolls.indexOf(replaced);
+      const row = addDeleted({ kind: 'savedRoll', ...replaced, place });
       offerUndo(`Replaced ${roll.name} (was ${replaced.text})`, () => {
+        // Another tab can have removed it since
+        if (!latestSavedRollsRef.current.some(r => r.name === roll.name)) return putBackSavedRoll(replaced, place, row);
         removeDeleted(row);
         setSavedRolls(list => withSavedRoll(list, replaced));
       }, { deletedIds: [row] });
@@ -1276,10 +1306,7 @@ function App() {
     const removed = savedRolls[index];
     setSavedRolls(list => list.filter(r => r.name !== name));
     const row = addDeleted({ kind: 'savedRoll', ...removed, place: index });
-    offerUndo(`Removed ${name}`, () => {
-      removeDeleted(row);
-      setSavedRolls(list => insertSavedRoll(list, removed, index));
-    }, { deletedIds: [row] });
+    offerUndo(`Removed ${name}`, () => putBackSavedRoll(removed, index, row), { deletedIds: [row] });
   };
 
   /** Sound plays the rattle, thud and buzz; with sound off, Buzz when dice land still buzzes */
@@ -1295,16 +1322,16 @@ function App() {
     setRollAdvantage(mode);
     setPairAsk(n => n + 1);
   };
-  // It waits for an Undo or message that is up, and isn't needed when
+  // It waits for a message that is up, and isn't needed when
   // the box holds a roll: that brings its own dice
   useEffect(() => {
-    if (pairAnswered.current === pairAsk || undoOffer || toast) return;
+    if (pairAnswered.current === pairAsk || toast) return;
     pairAnswered.current = pairAsk;
     if (!rpgMode || rollAdvantage === 'normal' || hasMatchingDice(diceList)) return;
     // As Roll reads the box: text whose dice are already out is spent
     if (typedOverDiceRef.current === diceList && parseRollNotation(typedTextRef.current).ok) return;
     showToast(`${rollAdvantage === 'advantage' ? 'Advantage' : 'Disadvantage'} needs two of the same die. Add one with +.`);
-  }, [pairAsk, undoOffer, toast, rpgMode, rollAdvantage, diceList, showToast]);
+  }, [pairAsk, toast, rpgMode, rollAdvantage, diceList, showToast]);
 
   const handleRollOne = (id: string) => {
     // A held die stays put until it is released (owner, 2026-11-05)
@@ -1480,7 +1507,8 @@ function App() {
   // Add menu) open, no message sits on its tiles: "Saved" covered half of
   // Clear all. Each waits and shows when the menu closes, if it is still up
   // (fix, 2026-11-10)
-  const notice = menuOpen || addMenuOpen ? null : storageFull ? (
+  // The storage message or the Undo bar, with a message above it while one is up
+  const bar = storageFull ? (
     <div className={`${styles.undoToast} ${styles.storageToast} ${toastPlace}`} role="alert">
       <span>{storageBlocked() ? "Saving is off in this browser, so nothing is kept." : "Storage is full, so your last change wasn't saved."}</span>
       <button className={styles.undoButton} onClick={() => { setStorageFull(false); handleExportData(); }}>Export backup</button>
@@ -1498,11 +1526,12 @@ function App() {
       elapsed={undoElapsed}
       className={toastPlace}
     />
-  ) : toast ? (
-    // role="status" so a screen reader hears "Saved" and the rest, as it does the Undo offer
-    <div className={toastPlace} role="status">
-      {toast}
-    </div>
+  ) : null;
+  const notice = menuOpen || addMenuOpen ? null : bar || toast ? (
+    <>
+      {toast && <Message key={toast} className={toastPlace} aboveBar={!!bar}>{toast}</Message>}
+      {bar}
+    </>
   ) : newVersion.ready && !dialogOpen ? (
     // An app left open hears about a new version; Refresh loads it (owner's pick,
     // 2026-11-03). It has no hurry, so it waits for an open dialog to close

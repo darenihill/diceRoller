@@ -107,6 +107,7 @@ export function restoreBackup(input: unknown, onScreen: DiceData[] = []): Restor
   }
   // A backup from a device with no default dice carries an empty list: it
   // leaves this device's default as it is (code review 2026-12-05)
+  const oldDefault = sanitizeDiceList(readJson<unknown[]>(SAVED.defaultSet, []));
   const defaultSet = sanitizeDiceList(data.defaultSet);
   if (defaultSet.length > 0) keep(SAVED.defaultSet, JSON.stringify(defaultSet));
   if (Array.isArray(data.rollHistory)) {
@@ -162,7 +163,8 @@ export function restoreBackup(input: unknown, onScreen: DiceData[] = []): Restor
     return 'full';
   }
   replaced.reverse().forEach(addDeleted);
-  // Pictures on faces; older backups have none
-  if (isObject(data.faceImages) && Object.keys(data.faceImages).length > 0 && !importFaceImages(data.faceImages)) return 'pictures';
+  // Pictures on faces; older backups have none. The dice and default dice just
+  // replaced go to Recently deleted after this (App.tsx), so theirs stay
+  if (isObject(data.faceImages) && Object.keys(data.faceImages).length > 0 && !importFaceImages(data.faceImages, [...onScreen, ...oldDefault])) return 'pictures';
   return 'ok';
 }
