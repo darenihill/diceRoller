@@ -11,7 +11,7 @@ import { loadSavedRolls, withSavedRoll, insertSavedRoll, nextFreeRollName, SAVED
 import { TYPED_DIE_COLOR, parseRollNotation, type TypedRoll } from './utils/rollNotation';
 import { SidebarMenu } from './components/SidebarMenu';
 import { DiceSettingsModal } from './components/DiceSettingsModal';
-import { generateId, calculateGridDimensions, scaleGridDimensions, sanitizeDiceScale, sanitizeDiceList, withoutFaceImages, parseFaceContent, faceScores } from './utils/diceUtils';
+import { generateId, calculateGridDimensions, scaleGridDimensions, sanitizeDiceScale, sanitizeDiceList, withoutFaceImages, released, parseFaceContent, faceScores } from './utils/diceUtils';
 import { holdFaceImageForUndo, pruneFaceImages, releaseFaceImageHolds, showFaceImagesOf } from './utils/faceImages';
 import { DieActionStrip } from './components/DieActionStrip';
 import { playRollSequence, playLandNow, scheduleLandingBuzz } from './utils/soundEffects';
@@ -46,7 +46,7 @@ import { readDeleted, addDeleted, removeDeleted, returnDeleted, keepLeftRolls, d
 import { spokenTotal } from './utils/totalMath';
 import { ShareModal } from './components/modals/ShareModal';
 import { TableView } from './components/TableView';
-import { tableTiles, tableMath } from './utils/tableView';
+import { tableTiles, tableMath, type TableTile } from './utils/tableView';
 import { gameKeyOf } from './utils/rollGroups';
 import { diceFromHistory } from './utils/historyReuse';
 import type { RollAdvantageMode, RollHistoryItem } from './hooks/useDiceState';
@@ -255,6 +255,10 @@ function App() {
   const [onDice, setOnDice] = useState(false);
   // The dice a roll was made with; adding, removing or loading dice hides the big view
   const [tableRolledIds, setTableRolledIds] = useState('');
+  // The faces the last whole roll landed on, for Table view's math: a die
+  // rolled alone or edited since doesn't change them (stories review 2026-12-28)
+  const [tableLanding, setTableLanding] = useState(false);
+  const [tableRoll, setTableRoll] = useState<{ id: string; tiles: TableTile[] } | null>(null);
   // Buzz when dice land: hidden and off until the private link turns it on (trial, 2026-10-28)
   const [buzzLinkOpened] = useState(() => isBuzzLink(window.location.hash));
   const [buzzShown] = useState(() => buzzLinkOpened || readItem(BUZZ_SHOWN_KEY) === 'true');
@@ -617,6 +621,10 @@ function App() {
   const totalVisible = hasRolledThisSession && rollHistory.length > 0 && anyDieScores;
   // A die rolled on its own never replaces the big total
   const lastMainRoll = rollHistory.find(r => !r.single);
+  if (tableLanding) {
+    setTableLanding(false);
+    if (lastMainRoll) setTableRoll({ id: lastMainRoll.id, tiles: tableTiles(diceList) });
+  }
   const lastTotal = totalVisible && lastMainRoll ? lastMainRoll.total : 0;
   const lastModifier = totalVisible && lastMainRoll ? lastMainRoll.modifier ?? 0 : 0;
   // The old total fades once a die is added, removed or edited after the roll;
@@ -634,7 +642,7 @@ function App() {
     ? sevenNoteFor(lastMainRoll.game) : null;
   const sevenNote = lastMainSeven && totalVisible && !totalStale && !isRolling
     && rollHistory[0] === lastMainRoll && lastMainRoll?.game === setName ? lastMainSeven : null;
-  const tableReady = tableView && totalVisible && !isRolling && !!lastMainRoll
+  const tableReady = tableView && totalVisible && !isRolling && !!lastMainRoll && tableRoll?.id === lastMainRoll.id
     && diceList.length > 0 && diceList.map(d => d.id).join() === tableRolledIds;
   // A roll from the table stays on the table, the numbers dimmed until the
   // dice land, instead of flashing back to the dice (owner, 2026-11-05)
@@ -649,7 +657,8 @@ function App() {
     if (next) setOnDice(false);
     trackEvent('table_view_toggled', { enabled: next });
   };
-  const tiles = showTable ? tableTiles(diceList) : [];
+  const heldNow = new Set(diceList.filter(d => d.held).map(d => d.id));
+  const tiles = showTable && tableRoll ? tableRoll.tiles.map(t => ({ ...t, held: heldNow.has(t.id) })) : [];
 
   // Dice Size & Grid layout calculations
   const { optimalSize, optimalColumns, dynamicGap } = scaleGridDimensions(
@@ -770,6 +779,7 @@ function App() {
   const handleLoadSet = (config: Partial<DiceData>[], setName?: string) => {
     const loaded = sanitizeDiceList(config);
     const before = diceList;
+    const nameBefore = loadedSet;
     setDiceList(loaded);
     setLoadedSet(setName ? { name: setName, signature: diceSignature(loaded) } : null);
     if (setName) {
@@ -781,7 +791,7 @@ function App() {
     // Say which set just loaded; Undo puts back the dice that were out
     const changed = before.length > 0 && diceSignature(before) !== diceSignature(loaded);
     const row = changed ? keepReplaced(before, loaded) : undefined;
-    if (changed) offerUndo(setName ? `Loaded ${setName}` : 'Loaded dice', () => { if (row) removeDeleted(row); bringBackDice(before); }, { big: true, deletedIds: row ? [row] : [] });
+    if (changed) offerUndo(setName ? `Loaded ${setName}` : 'Loaded dice', () => { if (row) removeDeleted(row); bringBackDice(before); setLoadedSet(nameBefore); }, { big: true, deletedIds: row ? [row] : [] });
     else if (setName) showToast(`Loaded ${setName}`);
     setModalOpen(null);
     setMenuOpen(false);
@@ -804,12 +814,13 @@ function App() {
     if (!config) return;
     const loaded = sanitizeDiceList(config);
     const before = diceList;
+    const nameBefore = loadedSet;
     setDiceList(loaded);
     setLoadedSet(roll.game ? { name: roll.game, signature: diceSignature(loaded) } : null);
     // As loading a game: Undo only when different dice were out
     if (before.length > 0 && diceSignature(before) !== diceSignature(loaded)) {
       const row = keepReplaced(before, loaded);
-      offerUndo('Loaded dice from History', () => { if (row) removeDeleted(row); bringBackDice(before); }, { big: true, deletedIds: row ? [row] : [] });
+      offerUndo('Loaded dice from History', () => { if (row) removeDeleted(row); bringBackDice(before); setLoadedSet(nameBefore); }, { big: true, deletedIds: row ? [row] : [] });
     }
     else showToast('Loaded dice from History');
   };
@@ -825,9 +836,11 @@ function App() {
     const previous = readItem(SAVED.defaultSet);
     setMenuOpen(false);
     // A refused save shows the storage-full message instead of offering Undo
-    if (!saveItem(SAVED.defaultSet, JSON.stringify(diceList))) return;
+    // Held dice would open held every time and sit out the first roll
+    if (!saveItem(SAVED.defaultSet, JSON.stringify(released(diceList)))) return;
     const row = keepReplaced(readDefaultDice(previous), diceList);
-    offerUndo('Default dice set', () => {
+    // A search page always opens its own dice
+    offerUndo(landing ? 'Default set for the home page' : 'Default dice set', () => {
       if (row) removeDeleted(row);
       if (previous === null) { try { localStorage.removeItem(SAVED.defaultSet); } catch { /* storage blocked */ } }
       else saveItem(SAVED.defaultSet, previous);
@@ -979,7 +992,7 @@ function App() {
         if (img) holdFaceImageForUndo(img);
         offerUndo('Removed picture', () => updateDice(id, before), { back: 'Picture is back' });
       } else if (lost.length > 0) {
-        const before = { faces: die.faces, customFaces: die.customFaces, currentFaceIndex: die.currentFaceIndex };
+        const before = { faces: die.faces, customFaces: die.customFaces, currentFaceIndex: die.currentFaceIndex, numberValue: die.numberValue };
         const row = lost.length > 1 || updates.faces !== undefined ? keepRemovedDie(die, true) : undefined;
         offerUndo(
           lost.length === 1 ? `Removed face ${parseFaceContent(lost[0]).content}` : `Replaced ${lost.length} faces`,
@@ -1048,11 +1061,14 @@ function App() {
 
   const handleShare = () => {
     // Pictures stay on this device; the link carries each picture face's text
-    const json = JSON.stringify(withoutFaceImages(diceList));
+    // Released, so nobody's first roll leaves dice out (stories review 2026-12-28)
+    const json = JSON.stringify(withoutFaceImages(released(diceList)));
     const compressed = LZString.compressToEncodedURIComponent(json);
     // A named set travels with the link, so the person opening it sees the game's name
     const nameParam = setName ? `&name=${encodeURIComponent(setName)}` : '';
-    const url = `${window.location.origin}${window.location.pathname}#share=${compressed}${nameParam}`;
+    // From a search page the link opens the home page: a reload there puts the
+    // page's own dice out over the shared ones (stories review 2026-12-28)
+    const url = `${window.location.origin}${landing ? '/' : window.location.pathname}#share=${compressed}${nameParam}`;
     
     trackEvent('share_link_copied', { diceCount: diceList.length });
     setMenuOpen(false);
@@ -1132,6 +1148,8 @@ function App() {
 
   const handleImportData = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    // Cleared, so choosing the same file again is heard
+    e.target.value = '';
     if (!file) return;
     // Backups are a few hundred kilobytes; a huge file isn't one, and reading it could stall the page
     if (file.size > MAX_BACKUP_BYTES) {
@@ -1205,6 +1223,7 @@ function App() {
     setTableRolledIds(dice.map(d => d.id).join());
     rollDice(({ total, diceCount, natural20Ids }) => {
       setHasRolledThisSession(true);
+      setTableLanding(true);
       setRolledSignature(rollSignature(latestDiceRef.current));
       void celebrateNatural20(natural20Ids);
       trackEvent('roll_dice', { diceCount, rpgMode, rollAdvantage: roll.advantage, typed: true }, { sum: total });
@@ -1406,6 +1425,7 @@ function App() {
     const outcome = rollDice(({ total, diceCount, natural20Ids }) => {
       // Fires when the roll resolves, so the actual total reaches analytics
       setHasRolledThisSession(true);
+      setTableLanding(true);
       setRolledSignature(rollSignature(latestDiceRef.current));
       void celebrateNatural20(natural20Ids);
       if (diceCount > 0) {

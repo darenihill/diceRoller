@@ -41,7 +41,9 @@ export const TypeRollBox = ({ onRoll, onPutOut, disabled = false, savedRolls = [
     setNote(null);
   }
   const leftWindow = useRef(false);
-  useEffect(() => { onTextChange?.(text); }, [text, onTextChange]);
+  // filledN too: the same words put back from History are typed anew, or the
+  // big Roll button rolled the dice on screen instead (stories review 2026-12-28)
+  useEffect(() => { onTextChange?.(text); }, [text, filledN, onTextChange]);
   // The roll being named, once Save this roll is tapped
   const [naming, setNaming] = useState<TypedRoll | null>(null);
   const [name, setName] = useState('');

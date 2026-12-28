@@ -62,6 +62,16 @@
   outline-offset: 4px;
 }
 
+/* Six dice or more: smaller totals, so the math and tiles stay in view on a
+   phone (they fell under RPG Mode's chips: stories review 2026-12-28) */
+.many .flippedTotal {
+  font-size: clamp(40px, 7vh, 140px);
+}
+
+.many .bigTotal {
+  font-size: clamp(64px, 13vh, 260px);
+}
+
 .math {
   margin: 0;
   font-size: clamp(18px, 3.2vh, 28px);

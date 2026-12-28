@@ -10,7 +10,7 @@ import { usedFaceImages, importFaceImages } from './faceImages';
 import { MAX_HISTORY_LENGTH } from './constants';
 import { readItem, saveItem, saveQuietly, removeItem } from './safeStorage';
 import { RECENTLY_DELETED_KEY, addDeleted, type DeletedThing } from './recentlyDeleted';
-import { sanitizeRollHistory } from '../hooks/useDiceState';
+import { sanitizeRollHistory, isModifier, readStoredModifier, readStoredAdvantage, MODIFIER_KEY, ADVANTAGE_KEY } from '../hooks/useDiceState';
 import { diceSignature } from './setName';
 import { SAVED } from './savedValues';
 import { cleanStats } from './analytics';
@@ -43,6 +43,8 @@ export function buildBackup(onScreen?: DiceData[]) {
     soundEnabled: readItem(SAVED.sound) === 'true',
     diceScale: sanitizeDiceScale(readItem(SAVED.diceScale)),
     rpgMode: readItem(SAVED.rpgMode) === 'true',
+    modifier: readStoredModifier(),
+    advantage: readStoredAdvantage(),
     shakeToRoll: readItem(SAVED.shakeToRoll) === 'true',
     targetHighlight: readItem(SAVED.targetHighlight) || '',
     tableView: readItem(SAVED.tableView) === 'true',
@@ -129,6 +131,8 @@ export function restoreBackup(input: unknown, onScreen: DiceData[] = []): Restor
   if (typeof data.shakeToRoll === 'boolean') keep(SAVED.shakeToRoll, String(data.shakeToRoll));
   if (typeof data.targetHighlight === 'string') keep(SAVED.targetHighlight, data.targetHighlight.slice(0, 200));
   // Added after 1.1 without a version change: older backups leave these as they are
+  if (isModifier(data.modifier)) keep(MODIFIER_KEY, String(data.modifier));
+  if (data.advantage === 'normal' || data.advantage === 'advantage' || data.advantage === 'disadvantage') keep(ADVANTAGE_KEY, data.advantage);
   if (typeof data.tableView === 'boolean') keep(SAVED.tableView, String(data.tableView));
   if (typeof data.brightRings === 'boolean') keep(SAVED.brightRings, String(data.brightRings));
   if (typeof data.sortDice === 'boolean') keep(SAVED.sortDice, String(data.sortDice));

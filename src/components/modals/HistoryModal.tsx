@@ -13,6 +13,13 @@ import modalStyles from './Modals.module.css';
 // The same tabs as Dice Settings / Custom faces, so the two dialogs match
 import tabStyles from '../DiceSettingsModal.module.css';
 
+/** When a run of rolls began: the time, with the day too once it isn't today's */
+const startedAt = (at: number): string => {
+  const time: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
+  const today = new Date(at).toDateString() === new Date().toDateString();
+  return new Date(at).toLocaleString([], today ? time : { month: 'short', day: 'numeric', ...time });
+};
+
 interface HistoryModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -123,12 +130,17 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
       // The run: this roll and the older ones of the same game, singles in between included
       let j = i;
       let oldest = i;
+      // Two games with the same dice are two runs
+      let name = rollHistory[i].game;
       while (j < rollHistory.length && (keys[j] === key || keys[j] === null)) {
+        const game = keys[j] === key ? rollHistory[j].game : undefined;
+        if (game && name && game !== name) break;
+        name ??= game;
         if (keys[j] === key) oldest = j;
         j++;
       }
       const from = rollHistory[oldest].at;
-      starts.set(rollHistory[i].id, `${names.get(key) ?? diceSummary(key)}${from ? ` · from ${new Date(from).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : ''}`);
+      starts.set(rollHistory[i].id, `${name ?? names.get(key) ?? diceSummary(key)}${from ? ` · from ${startedAt(from)}` : ''}`);
       i = oldest + 1;
     }
     return starts;

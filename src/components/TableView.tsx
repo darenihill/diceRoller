@@ -25,7 +25,7 @@ const Num: React.FC<{ text: string; className?: string }> = ({ text, className }
 export const TableView: React.FC<TableViewProps> = ({ total, math, tiles, onShowDice, rolling = false }) => {
   const shown = String(total);
   return (
-    <div className={`${styles.tableView} ${rolling ? styles.rolling : ''}`} data-testid="table-view" aria-busy={rolling}>
+    <div className={`${styles.tableView} ${tiles.length > 5 ? styles.many : ''} ${rolling ? styles.rolling : ''}`} data-testid="table-view" aria-busy={rolling}>
       <div className={styles.flipped} aria-hidden="true">
         <Num text={shown} className={styles.flippedTotal} />
         {math && <span className={styles.math}>{rolling ? '\u00a0' : math}</span>}

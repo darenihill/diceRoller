@@ -4,6 +4,7 @@ import type { DiceData } from '../types';
 import { parseFaceContent, faceLabel } from '../utils/diceUtils';
 import styles from './DieActionStrip.module.css';
 import { useSheetDrag } from '../hooks/useSheetDrag';
+import { useBackToClose } from '../hooks/useBackToClose';
 
 interface DieActionStripProps {
   die: DiceData;
@@ -44,6 +45,8 @@ export const DieActionStrip: React.FC<DieActionStripProps> = ({ die, rpgMode, on
   const name = die.name || `d${die.faces}`;
   // Swipe down to close, like a phone's bottom sheet (shared with the dialogs)
   const sheet = useSheetDrag(onClose);
+  // Back closes it, as it does every other sheet (standard 13)
+  useBackToClose(!!onClose, () => onClose?.());
   return (
     <div
       onPointerDownCapture={onInteract}

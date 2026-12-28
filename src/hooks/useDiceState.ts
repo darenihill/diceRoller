@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { DiceData } from '../types';
-import { generateId, parseFaceContent, faceNumericValue, faceLabel, isNumberedFaces, percentileBonus } from '../utils/diceUtils';
+import { generateId, parseFaceContent, faceNumericValue, faceLabel, isNumberedFaces, percentileBonus, faceScores } from '../utils/diceUtils';
 import { luckSet } from '../utils/fairOdds';
 import { checkTargets } from '../utils/targets';
 import { MAX_DICE_LIMIT, MAX_HISTORY_LENGTH, MAX_NAME_LENGTH, ROLL_DURATION_MS, TOAST_DURATION_MS } from '../utils/constants';
@@ -52,9 +52,12 @@ function storeQuietly(key: string, value: string) {
   try { localStorage.setItem(key, value); } catch { /* storage full or blocked: the setting just isn't kept */ }
 }
 
-function readStoredModifier(): number {
+/** A modifier the app keeps: a whole number up to 999 either way */
+export const isModifier = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && Math.abs(n) <= MAX_STORED_MODIFIER;
+
+export function readStoredModifier(): number {
   const n = Number(readStored(MODIFIER_KEY));
-  return Number.isInteger(n) && Math.abs(n) <= MAX_STORED_MODIFIER ? n : 0;
+  return isModifier(n) ? n : 0;
 }
 
 const isPlainDie = (d: DiceData) => d.customFaces.length === 0 || isNumberedFaces(d.customFaces);
@@ -65,7 +68,7 @@ export function hasMatchingDice(dice: DiceData[]): boolean {
   return new Set(plain).size < plain.length;
 }
 
-function readStoredAdvantage(): RollAdvantageMode {
+export function readStoredAdvantage(): RollAdvantageMode {
   const v = readStored(ADVANTAGE_KEY);
   return v === 'advantage' || v === 'disadvantage' ? v : 'normal';
 }
@@ -421,7 +424,9 @@ export const useDiceState = () => {
 
     // Evaluate Target Highlight Match (e.g. "7" or "6, 8")
     let isTargetHit = false;
-    if (onlyId === undefined && targetHighlight.trim()) {
+    // Word-only dice have no total, so a target of 0 isn't one they can hit
+    const scores = activeModifier !== 0 || list.some(d => d.customFaces.length === 0 || d.customFaces.some(faceScores));
+    if (onlyId === undefined && scores && targetHighlight.trim()) {
       const targets = checkTargets(targetHighlight).counts;
       if (targets.includes(finalTotal)) {
         isTargetHit = true;

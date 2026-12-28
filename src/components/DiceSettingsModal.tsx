@@ -123,7 +123,11 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
 
   // More faces than the app keeps came back as 1000 after a reload (forms review, 2026-12-28)
   const setFaces = (num: number) => {
-    if (num >= MIN_FACES) onUpdate(dice.id, { held: false, faces: Math.min(num, MAX_FACES), customFaces: [] });
+    if (num < MIN_FACES) return;
+    const faces = Math.min(num, MAX_FACES);
+    // A word die's 0, or a 17 on what is now a d6, isn't one of its numbers (stories review 2026-12-28)
+    const fits = dice.customFaces.length === 0 && dice.numberValue <= faces;
+    onUpdate(dice.id, { held: false, faces, customFaces: [], ...(fits ? {} : { numberValue: 1, targetValue: undefined }) });
   };
 
   /** Leaving the faces box puts the die's own count back, so a number it couldn't take is named */
@@ -317,7 +321,11 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
     }
     const newFaces = [...dice.customFaces];
     newFaces.splice(index, 1);
-    onUpdate(dice.id, { held: false, customFaces: newFaces });
+    // The die keeps showing the face it shows; when that one goes, its first
+    // (it went blank, or moved to the next name: stories review 2026-12-28)
+    const shown = dice.currentFaceIndex ?? 0;
+    const currentFaceIndex = index === shown ? 0 : index < shown ? shown - 1 : shown;
+    onUpdate(dice.id, { held: false, customFaces: newFaces, currentFaceIndex, targetFaceIndex: undefined, ...(newFaces.length === 0 ? { numberValue: 1, targetValue: undefined } : {}) });
   };
 
   const updateCustomFaceColor = (index: number, color: string) => {

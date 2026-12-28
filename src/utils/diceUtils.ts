@@ -81,6 +81,9 @@ export function buildFace(content: string, bgColor?: string, value?: number, ima
   return `${content}${img}${bg}${val}`;
 }
 
+/** The dice with none held, for dice that open somewhere else or another day */
+export const released = (dice: DiceData[]): DiceData[] => dice.map(d => (d.held ? { ...d, held: false } : d));
+
 /**
  * The dice as a share link carries them: pictures stay on this device, so
  * each picture face travels as its text, color and number only.
