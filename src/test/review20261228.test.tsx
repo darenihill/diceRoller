@@ -1,7 +1,7 @@
 /** Stories, inversion and words review, 2026-12-28 */
 import React from 'react';
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import App from '../App';
 import { buildBackup, restoreBackup } from '../utils/backup';
 import { groupLabel } from '../utils/rollGroups';
@@ -10,6 +10,7 @@ import { DiceSettingsModal } from '../components/DiceSettingsModal';
 import type { RollHistoryItem } from '../hooks/useDiceState';
 import { SAVED } from '../utils/savedValues';
 import { DieActionStrip } from '../components/DieActionStrip';
+import { useBackToClose } from '../hooks/useBackToClose';
 import { createShakeDetector } from '../utils/shake';
 import type { DiceData } from '../types';
 
@@ -226,6 +227,62 @@ describe('a long shake', () => {
     for (let t = 0; t <= 3500; t += 50) if (at(t, t % 200 === 0 ? 25 : 4)) rolls++;
     expect(rolls).toBe(1);
     expect(at(4500, 25)).toBe(true);
+  });
+});
+
+describe('two shakes close together', () => {
+  it('both roll, the second once its wait is up', () => {
+    const isShake = createShakeDetector();
+    const jolt = (t: number) => isShake({ x: 25, y: 0, z: 0, includesGravity: false, t });
+    const rolled: number[] = [];
+    for (let t = 0; t <= 300; t += 50) if (jolt(t)) rolled.push(t);
+    for (let t = 950; t <= 2500; t += 50) if (jolt(t)) rolled.push(t);
+    expect(rolled).toEqual([0, 1200]);
+  });
+});
+
+describe('typing a number of faces', () => {
+  const Settings = ({ start }: { start: DiceData }) => {
+    const [d, setD] = React.useState(start);
+    return (
+      <>
+        <output data-testid="shown">{d.numberValue}</output>
+        <DiceSettingsModal isOpen dice={d} onUpdate={(_, u) => setD(x => ({ ...x, ...u }))} onClose={vi.fn()} />
+      </>
+    );
+  };
+  const type = (...values: string[]) => values.forEach(value => fireEvent.change(screen.getByRole('spinbutton', { name: /faces/i }), { target: { value } }));
+
+  it('keeps the number the die shows when the finished count has it', () => {
+    render(<Settings start={die({ faces: 20, numberValue: 17 })} />);
+    type('', '2', '20');
+    expect(screen.getByTestId('shown')).toHaveTextContent('17');
+    type('1', '12');
+    expect(screen.getByTestId('shown')).toHaveTextContent(/^1$/);
+  });
+});
+
+describe('a dialog opened by the tap that closes a die\'s sheet', () => {
+  it('has a Back step of its own', async () => {
+    const Two = () => {
+      const [sheet, setSheet] = React.useState(true);
+      const [dialog, setDialog] = React.useState(false);
+      useBackToClose(sheet, () => setSheet(false));
+      useBackToClose(dialog, () => setDialog(false));
+      return <><button onClick={() => setSheet(false)}>shut</button><button onClick={() => setDialog(true)}>open</button>{dialog && <p>Dialog</p>}</>;
+    };
+    render(<Two />);
+    // The sheet shuts, its step starts coming off, and only then the dialog opens
+    const back = vi.spyOn(window.history, 'back');
+    fireEvent.click(screen.getByText('shut'));
+    while (back.mock.calls.length === 0) await new Promise(r => setTimeout(r, 0));
+    fireEvent.click(screen.getByText('open'));
+    await waitFor(() => expect(window.history.state?.diceOverlay).toBe(true));
+    await new Promise(r => setTimeout(r, 40));
+    expect(window.history.state?.diceOverlay).toBe(true);
+    expect(screen.getByText('Dialog')).toBeInTheDocument();
+    window.history.back();
+    await waitFor(() => expect(screen.queryByText('Dialog')).toBeNull());
   });
 });
 

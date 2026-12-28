@@ -555,7 +555,7 @@ function App() {
       const hash = window.location.hash;
       if (!hash.startsWith('#share=')) return;
       const { dice: shared, name } = readShareLink(hash);
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      window.history.replaceState(null, '', (landing && shared.length > 0 ? '/' : window.location.pathname) + window.location.search);
       if (shared.length === 0) {
         showToast("Couldn't open that share link. Your dice are unchanged.");
         return;
@@ -572,7 +572,7 @@ function App() {
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, [offerUndo, bringBackDice, setDiceList, showToast]);
+  }, [offerUndo, bringBackDice, setDiceList, showToast, landing]);
 
   // Save autosave when the page is hidden or unloading. `pagehide` and
   // `visibilitychange` fire reliably on mobile where `beforeunload` often doesn't.
@@ -663,7 +663,8 @@ function App() {
     trackEvent('table_view_toggled', { enabled: next });
   };
   const heldNow = new Set(diceList.filter(d => d.held).map(d => d.id));
-  const tiles = showTable && tableRoll ? tableRoll.tiles.map(t => ({ ...t, held: heldNow.has(t.id) })) : [];
+  const tiles = tableRolling ? tableTiles(diceList)
+    : showTable && tableRoll ? tableRoll.tiles.map(t => ({ ...t, held: heldNow.has(t.id) })) : [];
 
   // Dice Size & Grid layout calculations
   const { optimalSize, optimalColumns, dynamicGap } = scaleGridDimensions(
@@ -1059,7 +1060,8 @@ function App() {
     if (removed === 0) return;
     restoreHistory(kept);
     const row = addDeleted({ kind: 'rolls', rolls: before.filter(item => gameKeyOf(item) === key), game: label });
-    // Two games' names don't fit beside Undo; the button just tapped named them
+    // A name in two parts ("Risk + Yatzee", "d20 + d8") doesn't fit beside Undo;
+    // the button just tapped said it
     offerUndo(`Cleared ${rollsLabel(removed, label.includes(' + ') ? undefined : label)}`, () => {
       undoClear(row, before, kept);
     }, { big: removed > 1, deletedIds: [row] });

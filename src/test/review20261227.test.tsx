@@ -162,7 +162,7 @@ describe('review, December 27', () => {
     const dialog = screen.getByRole('dialog');
     if (!within(dialog).queryByLabelText('Custom face text')) fireEvent.click(within(dialog).getByRole('button', { name: 'Text' }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add face' }));
-    expect(dialog).toHaveTextContent('Type a word for the face first');
+    expect(dialog).toHaveTextContent('Type the text for the face first');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Icons' }));
     const before = within(dialog).getAllByRole('button', { name: /^Add \w+ face$/ }).length;
     fireEvent.click(within(dialog).getByRole('button', { name: 'More icons' }));

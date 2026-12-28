@@ -14,7 +14,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
         <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <li><strong>Add and roll:</strong> Tap <code>+</code> to add a die. Tap Roll to roll every die that isn't held.</li>
           <li><strong>Hold:</strong> Tap a die, then Hold (the padlock). Held dice don't roll, but still count in the total. Tap the gold HELD tag, or Release above Roll, to release them.</li>
-          <li><strong>Die settings:</strong> Tap a die, then Settings (the gear). Change its name, color and faces, or add words, icons and pictures as faces. Pictures stay on this device; share links show the face's text instead.</li>
+          <li><strong>Die settings:</strong> Tap a die, then Settings (the gear). Change its name, color and faces, or add text, icons and pictures as faces. Pictures stay on this device; share links show the face's text instead.</li>
           <li><strong>Games:</strong> Open the menu (☰) and tap Games. Load one of the popular games, like <em>Catan</em> or <em>Dungeons &amp; Dragons</em>, or one of your own. Tap Save to keep your current dice as a game.</li>
           <li><strong>A 7 in Catan:</strong> In <em>Catan</em> or <em>Cities &amp; Knights</em>, a 7 shows the robber steps above Roll until the next roll.</li>
           <li><strong>Backup:</strong> Tap Export backup in Games to save your dice, games, History and settings to a file. Import backup adds its games and replaces your dice, History and settings, on another device too. Replaced dice, games and rolls go to Recently deleted.</li>
