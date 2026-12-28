@@ -97,7 +97,7 @@ describe('Save this roll', () => {
     localStorage.setItem('savedRolls', JSON.stringify(Array.from({ length: 20 }, (_, i) => ({ name: `R${i}`, text: 'd6' }))));
     render(<App />);
     saveAs('d20', 'One more');
-    expect(screen.getByText(/You can keep 20 saved rolls/)).toBeInTheDocument();
+    expect(screen.getByText('Not saved. Remove a saved roll first (20 max).')).toBeInTheDocument();
     expect(within(savedList()!).getAllByRole('listitem')).toHaveLength(20);
   });
 });

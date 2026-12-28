@@ -156,7 +156,7 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, label
               onBlur={leaveCode}
             />
           </div>
-          {badCode && <p id={`${id}-code-note`} className={styles.codeNote} role="status">Type a color code like #1E88E5</p>}
+          {badCode && <p id={`${id}-code-note`} className={styles.codeNote} role="status">Type a color code like #1E88E5.</p>}
           <label className={styles.sliderLabel}>
             Color
             <input

@@ -414,8 +414,8 @@ function App() {
     if (buzzLinkOpened) {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
       showToast(canBuzz()
-        ? 'Buzz when dice land is on for this phone. Turn it off in Customize.'
-        : "Buzz when dice land is on, but this browser can't buzz. Turn it off in Customize.");
+        ? 'Buzz when dice land is on. Turn it off in Customize.'
+        : "Buzz when dice land isn't available in this browser");
     }
 
     const hash = window.location.hash;
@@ -443,7 +443,7 @@ function App() {
         }
         return;
       }
-      showToast("That share link couldn't be read — loading your own dice instead.");
+      showToast("Couldn't open that share link. Ask for a new one.");
     }
 
     // A landing page opens with its game, ahead of the visitor's usual dice
@@ -548,7 +548,7 @@ function App() {
       const { dice: shared, name } = readShareLink(hash);
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
       if (shared.length === 0) {
-        showToast("That share link couldn't be read. Your dice stay as they are.");
+        showToast("Couldn't open that share link. Ask for a new one.");
         return;
       }
       const mine = latestDiceRef.current;
@@ -912,11 +912,11 @@ function App() {
       keepLeftRolls(item.id, left);
       const back = `${rollsLabel(count, item.game)} ${count === 1 ? 'is' : 'are'} back`;
       showToast(left.length === 0 ? back
-        : count === 0 ? 'History is full. Clear it first, then restore these'
-        : `${back}. History is full, so ${left.length} stay${left.length === 1 ? 's' : ''} here`);
+        : count === 0 ? 'Not restored. History is full. Clear it first.'
+        : `${back}. History is full: ${left.length} still here.`);
     } else if (item.kind === 'savedRoll') {
       if (savedRolls.length >= MAX_SAVED_ROLLS) {
-        showToast(`You can keep ${MAX_SAVED_ROLLS} saved rolls. Remove one, then restore this`);
+        showToast(`Not restored. Remove a saved roll first (${MAX_SAVED_ROLLS} max).`);
         return;
       }
       // A roll saved under its name since keeps it, and this one takes the next free name
@@ -927,7 +927,7 @@ function App() {
     } else if (item.kind === 'die') {
       // One die joins the ones out now, as its Undo would have put it back
       if (diceList.length >= MAX_DICE_LIMIT) {
-        showToast(`You can have up to ${MAX_DICE_LIMIT} dice. Remove one, then restore this`);
+        showToast(`Not restored. Remove a die first (${MAX_DICE_LIMIT} max).`);
         return;
       }
       const die = { ...item.die, id: generateId(), held: false };
@@ -945,7 +945,7 @@ function App() {
       setModalOpen(null);
       // The ones they replace wait there in turn (stories review 2026-12-24)
       const row = keepReplaced(before, dice);
-      if (before.length > 0) offerUndo(`Put back ${deletedName(item)}`, () => { if (row) removeDeleted(row); bringBackDice(before); returnDeleted(item); }, { back: 'Your dice are back', deletedIds: row ? [row] : [] });
+      if (before.length > 0) offerUndo(`Restored ${deletedName(item)}`, () => { if (row) removeDeleted(row); bringBackDice(before); returnDeleted(item); }, { back: 'Your dice are back', deletedIds: row ? [row] : [] });
       else showToast(`${dice.length} ${dice.length === 1 ? 'die is' : 'dice are'} back`);
     }
   };
@@ -1010,7 +1010,7 @@ function App() {
         numberValue: plain(die.numberValue),
         ...(die.targetValue !== undefined ? { targetValue: plain(die.targetValue) } : {}),
       });
-    }, { kind: facesKind(id), back: 'Faces are as they were' });
+    }, { kind: facesKind(id), back: 'Face change undone' });
   };
 
   /** Undo of a clear. Rolls made or restored since stay; cleared ones History
@@ -1099,7 +1099,7 @@ function App() {
       showToast('Backup exported');
     } catch (e) {
       console.error(e);
-      showToast("Backup couldn't be exported");
+      showToast('Backup not exported. Try again.');
     }
   };
 
@@ -1135,7 +1135,7 @@ function App() {
     if (!file) return;
     // Backups are a few hundred kilobytes; a huge file isn't one, and reading it could stall the page
     if (file.size > MAX_BACKUP_BYTES) {
-      showToast("That file isn't a Dice Roller backup");
+      showToast('Not a Dice Roller backup. Choose another file.');
       return;
     }
 
@@ -1146,7 +1146,7 @@ function App() {
         const oldDefault = readDefaultDice();
         const result = restoreBackup(JSON.parse(event.target?.result as string), onScreen);
         if (result === 'invalid') {
-          showToast("That file isn't a Dice Roller backup");
+          showToast('Not a Dice Roller backup. Choose another file.');
           return;
         }
         // Storage full: the storage message is already up, so no reload
@@ -1162,7 +1162,7 @@ function App() {
         if (diceSignature(oldDefault) !== diceSignature(onScreen)) keepReplaced(oldDefault, readDefaultDice());
         keepReplaced(onScreen, sanitizeDiceList(getSystemAutosave()?.config));
         if (result === 'pictures') {
-          showToast("Backup imported, but some pictures didn't fit on this device. Reloading…");
+          showToast("Backup imported. Some pictures didn't fit. Reloading…");
           setTimeout(() => window.location.reload(), 1500);
           return;
         }
@@ -1173,7 +1173,7 @@ function App() {
         }, 1000);
       } catch (err) {
         console.error(err);
-        showToast("That backup file couldn't be read");
+        showToast("Couldn't read that backup. Choose another file.");
       }
     };
     reader.readAsText(file);
@@ -1243,7 +1243,7 @@ function App() {
     trackEvent('dice_added', { typed: true, diceCount: dice.length });
     if (before.dice.length > 0) {
       const row = keepReplaced(before.dice, dice);
-      offerUndo(`Put out ${roll.text}`, () => {
+      offerUndo(`Loaded ${roll.text}`, () => {
         if (row) removeDeleted(row);
         bringBackDice(before.dice);
         setModifier(before.modifier);
@@ -1264,7 +1264,7 @@ function App() {
     if (now.length >= MAX_SAVED_ROLLS) {
       // With storage full the row may not have been kept, so it isn't promised
       const waits = readDeleted().some(item => item.id === row);
-      showToast(`You can keep ${MAX_SAVED_ROLLS} saved rolls. ${waits ? `${roll.name} is in Recently deleted.` : 'Remove one to add another.'}`);
+      showToast(waits ? `Not restored (${MAX_SAVED_ROLLS} max). ${roll.name} is in Recently deleted.` : `Not restored. Remove a saved roll first (${MAX_SAVED_ROLLS} max).`);
       return null;
     }
     const name = nextFreeRollName(roll.name, now.map(r => r.name));
@@ -1276,7 +1276,7 @@ function App() {
   const handleSaveRoll = (roll: SavedRoll) => {
     // A full list never drops an older roll to make room
     if (savedRolls.length >= MAX_SAVED_ROLLS && !savedRolls.some(r => r.name === roll.name)) {
-      showToast(`You can keep ${MAX_SAVED_ROLLS} saved rolls. Remove one to add another.`);
+      showToast(`Not saved. Remove a saved roll first (${MAX_SAVED_ROLLS} max).`);
       return;
     }
     setSavedRolls(list => withSavedRoll(list, roll));
@@ -1399,7 +1399,7 @@ function App() {
     // Every die held: nothing would change, so say why instead of logging a
     // repeat of the last roll
     if (diceList.length > 0 && !hasUnheldDice) {
-      showToast('All dice are held. Tap a HELD tag to let that die roll again.');
+      showToast('All dice are held. Tap HELD to release one.');
       return;
     }
     setTableRolledIds(diceList.map(d => d.id).join());
@@ -1494,11 +1494,11 @@ function App() {
     if (permission === 'granted') {
       setShakeEnabled(true);
       trackEvent('shake_toggled', { enabled: true });
-      showToast('Shake to roll is on. Shake your phone to roll.');
+      showToast('Shake to roll is on');
     } else if (permission === 'denied') {
-      showToast('Motion access is blocked, so shake to roll stays off.');
+      showToast('Shake to roll is off. Allow motion access to use it.');
     } else {
-      showToast("This device can't sense shaking, so shake to roll stays off.");
+      showToast("Shake to roll isn't available on this device");
     }
   };
 
@@ -1510,7 +1510,7 @@ function App() {
   // The storage message or the Undo bar, with a message above it while one is up
   const bar = storageFull ? (
     <div className={`${styles.undoToast} ${styles.storageToast} ${toastPlace}`} role="alert">
-      <span>{storageBlocked() ? "Saving is off in this browser, so nothing is kept." : "Storage is full, so your last change wasn't saved."}</span>
+      <span>{storageBlocked() ? "Nothing is saved. Saving is off in this browser." : "Last change not saved. Storage is full."}</span>
       <button className={styles.undoButton} onClick={() => { setStorageFull(false); handleExportData(); }}>Export backup</button>
       <button className={styles.undoButton} onClick={() => setStorageFull(false)} aria-label="Close storage message" style={{ minWidth: 44 }}>✕</button>
     </div>

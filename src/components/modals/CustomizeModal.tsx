@@ -206,7 +206,7 @@ export const CustomizeModal: React.FC<CustomizeModalProps> = ({
             <div className={modalStyles.toggleRow}>
               <div className={modalStyles.toggleLabelCol}>
                 <span className={modalStyles.toggleTitle}>Buzz when dice land</span>
-                <span className={modalStyles.toggleDesc}>One short buzz when the dice land, even with sound off (Android)</span>
+                <span className={modalStyles.toggleDesc}>Android only, even with sound off</span>
               </div>
               <div className={modalStyles.switchCol}>
                 <button

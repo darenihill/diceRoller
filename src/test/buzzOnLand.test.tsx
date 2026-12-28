@@ -64,7 +64,7 @@ describe('Buzz when dice land', () => {
     const vibrate = stubVibrate();
     render(<App />);
     expect(window.location.hash).toBe('');
-    expect(screen.getByText(/Buzz when dice land is on for this phone/)).toBeInTheDocument();
+    expect(screen.getByText('Buzz when dice land is on. Turn it off in Customize.')).toBeInTheDocument();
     expect(localStorage.getItem('buzzOnLand')).toBe('true');
     expect(localStorage.getItem('buzzSwitchShown')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Roll dice' }));

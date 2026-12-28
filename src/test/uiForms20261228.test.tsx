@@ -103,7 +103,7 @@ describe('Type a roll', () => {
   it('+ with nothing typed says what to type and opens the box', () => {
     const putOut = vi.fn();
     render(<TypeRollBox onRoll={() => {}} onPutOut={putOut} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Put out these dice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Load these dice' }));
     expect(screen.getByRole('status')).toHaveTextContent(/Type a roll first/);
     expect(screen.getByLabelText(/^Type a roll/, { selector: 'input' })).toHaveFocus();
     expect(putOut).not.toHaveBeenCalled();
@@ -111,7 +111,7 @@ describe('Type a roll', () => {
 
   it('a roll put back from History clears the note about the last one', () => {
     const { rerender } = render(<TypeRollBox onRoll={() => {}} onPutOut={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Put out these dice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Load these dice' }));
     rerender(<TypeRollBox onRoll={() => {}} onPutOut={() => {}} prefill={{ text: '2d6', n: 1 }} />);
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });

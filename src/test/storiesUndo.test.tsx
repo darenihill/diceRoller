@@ -64,7 +64,7 @@ describe('Clear History', () => {
     fireEvent.click(screen.getByText('History'));
     expect(screen.getByText('Rolls (4)')).toBeInTheDocument();
     fireEvent.click(screen.getByText('Clear History'));
-    expect(screen.getByText('No rolls yet. Each roll shows here.')).toBeInTheDocument();
+    expect(screen.getByText('No rolls yet. Tap Roll to start.')).toBeInTheDocument();
     expect(screen.getByText('Cleared 4 rolls')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(screen.getByText('Rolls (4)')).toBeInTheDocument();

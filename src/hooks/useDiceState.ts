@@ -199,7 +199,7 @@ export const useDiceState = () => {
   const addDice = useCallback((template?: Partial<DiceData>) => {
     setDiceList(prev => {
       if (prev.length >= MAX_DICE_LIMIT) {
-        showToast(`You can have up to ${MAX_DICE_LIMIT} dice.`);
+        showToast(`Not added. Remove a die first (${MAX_DICE_LIMIT} max).`);
         return prev;
       }
       const newDice: DiceData = {
