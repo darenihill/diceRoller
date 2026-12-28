@@ -429,7 +429,9 @@ function App() {
       // malformed link silently fell through to the default dice.
       const shared = readShareLink(hash).dice;
 
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      // On to the home page's address, which keeps them after a reload; a
+      // search page would put its own dice out again (stories review 2026-12-28)
+      window.history.replaceState(null, '', (landing && shared.length > 0 ? '/' : window.location.pathname) + window.location.search);
 
       if (shared.length > 0) {
         // A link replaces the dice that were out; Undo brings them back
@@ -1054,7 +1056,8 @@ function App() {
     if (removed === 0) return;
     restoreHistory(kept);
     const row = addDeleted({ kind: 'rolls', rolls: before.filter(item => gameKeyOf(item) === key), game: label });
-    offerUndo(`Cleared ${rollsLabel(removed, label)}`, () => {
+    // Two games' names don't fit beside Undo; the button just tapped named them
+    offerUndo(`Cleared ${rollsLabel(removed, label.includes(' + ') ? undefined : label)}`, () => {
       undoClear(row, before, kept);
     }, { big: removed > 1, deletedIds: [row] });
   };
