@@ -193,8 +193,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
         >
           {tab === 'history' && (<>
             {/* Clear History sits at the top, where it is seen without scrolling (owner, 2026-11-02) */}
-            <div className={modalStyles.sectionHeaderRow} style={{ borderTop: 'none', paddingTop: 0 }}>
-              <span className={modalStyles.toggleDesc}>{rollHistory.length} {rollHistory.length === 1 ? 'roll' : 'rolls'} saved</span>
+            <div className={modalStyles.sectionHeaderRow} style={{ borderTop: 'none', paddingTop: 0, justifyContent: 'flex-end' }}>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                 {/* One game's rolls go, the others stay (owner, 2026-11-05) */}
                 {onClearGame && currentKey && currentHasRolls && groups.length > 1 && (

@@ -831,7 +831,7 @@ function App() {
       if (row) removeDeleted(row);
       if (previous === null) { try { localStorage.removeItem(SAVED.defaultSet); } catch { /* storage blocked */ } }
       else saveItem(SAVED.defaultSet, previous);
-    }, { back: previous === null ? 'No default dice again' : 'Old default dice are back', deletedIds: row ? [row] : [] });
+    }, { back: previous === null ? 'No default dice' : 'Old default dice are back', deletedIds: row ? [row] : [] });
   };
 
   // Clear all needs no confirm: Undo brings every die back, then Recently deleted keeps them

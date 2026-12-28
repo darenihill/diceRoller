@@ -32,7 +32,7 @@ describe('A face can hold a color, an icon and words together (owner, 2026-11-05
     fireEvent.click(screen.getByRole('button', { name: 'Text' }));
     fireEvent.click(screen.getByRole('button', { name: /^Face 1:/ }));
     // Text stays open, now changing face 1
-    fireEvent.change(screen.getByLabelText('Words on face 1'), { target: { value: 'Attack' } });
+    fireEvent.change(screen.getByLabelText('Text on face 1'), { target: { value: 'Attack' } });
     expect(onUpdate).toHaveBeenLastCalledWith('d1', { customFaces: [':icon:Sword:text:Attack:bg:#E32227', 'Test'] });
   });
 
@@ -55,7 +55,7 @@ describe('A face can hold a color, an icon and words together (owner, 2026-11-05
     const { rerender } = render(<DiceSettingsModal dice={die} allDice={[die]} onUpdate={onUpdate} {...props} />);
     fireEvent.click(screen.getByRole('button', { name: 'Text' }));
     fireEvent.click(screen.getByRole('button', { name: /^Face 2:/ }));
-    const box = screen.getByLabelText('Words on face 2');
+    const box = screen.getByLabelText('Text on face 2');
     fireEvent.change(box, { target: { value: '' } });
     expect(onUpdate).not.toHaveBeenCalled();
     expect(box).toHaveValue('');
@@ -64,7 +64,7 @@ describe('A face can hold a color, an icon and words together (owner, 2026-11-05
     // Leaving the box shows the saved words again
     rerender(<DiceSettingsModal dice={{ ...die, customFaces: [':icon:Sword:bg:#E32227', 'Go'] }} allDice={[die]} onUpdate={onUpdate} {...props} />);
     fireEvent.blur(box);
-    expect(screen.getByLabelText('Words on face 2')).toHaveValue('Go');
+    expect(screen.getByLabelText('Text on face 2')).toHaveValue('Go');
   });
 
   it('"Add a new face instead" goes back to adding', () => {

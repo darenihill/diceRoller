@@ -83,12 +83,16 @@ these words; `src/test/oneName.test.tsx` checks the main ones.
 | erase (everything on this phone: Erase everything, Erase all; owner, 2026-11-10) | wipe, reset, delete all |
 | default dice | startup dice, usual dice |
 | faces | sides |
+| text (on a face) | words |
+| Stats (History's third tab) | Usage stats |
+| saved roll (a typed roll kept as a button) | a roll in History |
+| Dice Roller (in the app), Custom Dice Roller (page titles) | another version |
 | Copy link (share) | Copy |
 | tap | click, click/tap, simply |
 | Page metrics (the switch that sends visits and taps to Google; owner, 2026-11-10) | anonymous page metrics, telemetry |
 | target hit | HIT!, Target Highlight |
 | like 7, 11 | e.g. |
-| sentence case: "Usage stats", "Set default" | Title Case |
+| sentence case: "Table view", "Set default" | Title Case |
 | except the two die settings tabs: "Die Settings", "Custom Faces" (owner, 2026-11-10) | |
 
 Messages are short and plain, with no "!": "Backup exported", "Link copied".

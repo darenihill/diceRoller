@@ -13,6 +13,7 @@ import { RECENTLY_DELETED_KEY, addDeleted, type DeletedThing } from './recentlyD
 import { sanitizeRollHistory } from '../hooks/useDiceState';
 import { diceSignature } from './setName';
 import { SAVED } from './savedValues';
+import { cleanStats } from './analytics';
 import { BUZZ_KEY, BUZZ_SHOWN_KEY } from './buzz';
 import { loadSavedRolls, sanitizeSavedRolls, withSavedRoll, SAVED_ROLLS_KEY } from './savedRolls';
 
@@ -134,7 +135,11 @@ export function restoreBackup(input: unknown, onScreen: DiceData[] = []): Restor
   // A backup can turn page metrics off, never back on: almost every backup says
   // "on" (the default), and the choice made on this device wins (privacy review, 2026-11-09)
   if (data.telemetryEnabled === false) keep(SAVED.telemetry, 'false');
-  if (isObject(data.usageStats)) keep(SAVED.usageStats, JSON.stringify(data.usageStats));
+  // Stats can't come back from Recently deleted, so the ones with more rolls stay:
+  // an old backup never cuts this device's down (inversion review 2026-12-28)
+  if (isObject(data.usageStats) && cleanStats(data.usageStats).totalRolls >= cleanStats(readJson<unknown>(SAVED.usageStats, null)).totalRolls) {
+    keep(SAVED.usageStats, JSON.stringify(data.usageStats));
+  }
   // Older backups have no buzz settings; they keep this phone's own
   if (typeof data.buzzOnLand === 'boolean') keep(BUZZ_KEY, String(data.buzzOnLand));
   if (data.buzzSwitchShown === true) keep(BUZZ_SHOWN_KEY, 'true');

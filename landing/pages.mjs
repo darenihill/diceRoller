@@ -15,7 +15,7 @@ export const landingPages = [
     heading: 'D&D dice roller',
     start: { preset: 'Dungeons & Dragons', rpg: true },
     body: `
-<p>This page opens with a full Dungeons &amp; Dragons set ready to roll: d20, d12, two d10s for percentile rolls, d8, d6 and d4. Press Roll to roll the whole set, and hold any die you want to keep.</p>
+<p>This page opens with a full Dungeons &amp; Dragons set ready to roll: d20, d12, two d10s for percentile rolls, d8, d6 and d4. Tap Roll to roll the whole set, and hold any die you want to keep.</p>
 <h2>Which die is for what</h2>
 <ul>
   <li><strong>d20</strong> decides whether you succeed: attack rolls, ability checks and saving throws.</li>
@@ -25,7 +25,7 @@ export const landingPages = [
 <h2>Advantage, modifiers and crits</h2>
 <p>RPG mode is already on. Type <strong>d20+5 adv</strong> in the box at the top, with your modifier for the 5, to roll two d20s and keep the higher, or <strong>d20+5 dis</strong> to keep the lower. The total includes the modifier. A natural 20 and a natural 1 are highlighted so nobody misses a critical.</p>
 <h2>Make it your character's set</h2>
-<p>Hold dice between rolls, change colors, or add more d6s for a fireball. Save the set under your character's name, then share it with your table as a link, so everyone rolls the same dice. It is free, needs no account and works on phones, tablets and laptops.</p>
+<p>Hold dice between rolls, change colors, or add more d6s for a fireball. Save your dice as a game under your character's name, then share them with your table as a link, so everyone rolls the same dice. It is free, needs no account and works on phones, tablets and laptops.</p>
 `,
   },
   {
@@ -39,7 +39,7 @@ export const landingPages = [
       dice: [{ numberValue: 1, faces: 20, customFaces: [], color: '#384050', name: 'd20' }],
     },
     body: `
-<p>One twenty-sided die, ready to roll. Press Roll. Each number from 1 to 20 has the same 5% chance, which is why a single d20 roll can swing a whole game.</p>
+<p>One twenty-sided die, ready to roll. Tap Roll. Each number from 1 to 20 has the same 5% chance, which is why a single d20 roll can swing a whole game.</p>
 <h2>Natural 20s and natural 1s</h2>
 <p>In most tabletop RPGs a natural 20 is a critical success and a natural 1 is a critical failure, whatever your modifier. Both are highlighted here, so the moment is hard to miss.</p>
 <h2>Advantage and disadvantage</h2>
@@ -59,7 +59,7 @@ export const landingPages = [
     heading: 'Catan dice roller',
     start: { preset: 'Catan' },
     body: `
-<p>Lost the dice, or want rolls everyone at the table can see? This page opens with Catan's red and yellow pair. Press Roll and the total appears on the button.</p>
+<p>Lost the dice, or want rolls everyone at the table can see? This page opens with Catan's red and yellow pair. Tap Roll and the total appears on the button.</p>
 <h2>Why 7 comes up most</h2>
 <p>Two six-sided dice can land in 36 ways, and six of them add up to 7, so a 7 comes up about one roll in six. That is why the robber moves on a 7 and why nothing is built on it.</p>
 <h2>Reading the number tokens</h2>
@@ -71,7 +71,7 @@ export const landingPages = [
 </ul>
 <p>A settlement on a 6, an 8 and a 5 collects on 14 of every 36 rolls on average. One on 2, 12 and 11 collects on 4.</p>
 <h2>Check your luck</h2>
-<p>Open History from the menu to see every roll and a chart of how often each total has come up this game. If the 6s seem to have vanished, the chart will tell you whether that is true. Playing Cities &amp; Knights? Load it from Games to add the event die.</p>
+<p>Open History from the menu to see your last 200 rolls. Its Frequency tab charts how often each total came up. If the 6s seem to have vanished, the chart will tell you whether that is true. Playing Cities &amp; Knights? Load it from Games to add the event die.</p>
 `,
   },
   {
@@ -92,7 +92,7 @@ export const landingPages = [
 <ol>
   <li>Ask the class which total of two dice will come up most often, and why.</li>
   <li>Roll 50 times. Students can each roll on their own device and pool the results.</li>
-  <li>Open History from the menu. Its chart shows how often each total came up.</li>
+  <li>Open History from the menu and tap Frequency to see how often each total came up.</li>
   <li>Compare it with the 36 ways two dice can land: six of them make 7, only one makes 2 or 12.</li>
 </ol>
 <p>Add a third die with the + button and the shape of the chart changes, which makes a good follow-up question.</p>
@@ -106,7 +106,7 @@ export const landingPages = [
 <h2>Save a game and share it with your class</h2>
 <ol>
   <li>Build your dice, open the menu and tap Save. Name the game, like "Week 3 vocabulary".</li>
-  <li>Tap Share. A link to exactly those dice is copied, its name included.</li>
+  <li>Tap Share to send or copy a link to exactly those dice, name included.</li>
   <li>Paste it into Google Classroom, an email or a slide. Students open the same dice, named at the top, with no sign-in.</li>
 </ol>
 <p>Your games stay on that device under Games, ready for the next lesson. On a classroom computer, Set default opens your dice every time. Page metrics can be turned off in Customize.</p>

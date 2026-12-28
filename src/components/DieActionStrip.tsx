@@ -60,7 +60,7 @@ export const DieActionStrip: React.FC<DieActionStripProps> = ({ die, rpgMode, on
           <span className={styles.circle}><Dices size={22} aria-hidden="true" /></span>
           <span className={styles.label}>Roll one</span>
         </button>
-        <button type="button" className={styles.btn} onClick={() => onToggleHold(die.id)} aria-pressed={die.held}>
+        <button type="button" className={styles.btn} onClick={() => onToggleHold(die.id)}>
           <span className={styles.circle}>{die.held ? <Lock size={22} aria-hidden="true" /> : <Unlock size={22} aria-hidden="true" />}</span>
           <span className={styles.label}>{die.held ? 'Release' : 'Hold'}</span>
         </button>

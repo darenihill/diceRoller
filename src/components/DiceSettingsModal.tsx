@@ -723,7 +723,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                   <div className={styles.editNote}>
                     <span className={styles.modeTitle}>Edit face {editing + 1}</span>
                     <button type="button" className={styles.newFaceInstead} onClick={() => setEditFace(null)}>Add a new face instead</button>
-                    <span className={styles.sublabel} style={{ margin: 0, flexBasis: '100%' }}>Words on this face{editingParts.icon ? `, under the ${editingParts.icon.toLowerCase()}` : ''}{textDraft?.index === editing && !textDraft.text.trim() && !editingParts.icon && editingParts.text ? `. Still "${editingParts.text}" until you type` : ''}</span>
+                    <span className={styles.sublabel} style={{ margin: 0, flexBasis: '100%' }}>Text on this face{editingParts.icon ? `, under the ${editingParts.icon.toLowerCase()}` : ''}{textDraft?.index === editing && !textDraft.text.trim() && !editingParts.icon && editingParts.text ? `. Still "${editingParts.text}" until you type` : ''}</span>
                   </div>
                   <div className={styles.addFaceRow}>
                     <input
@@ -732,8 +732,8 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                       onChange={(e) => setFaceText(editing, e.target.value)}
                       onBlur={() => setTextDraft(null)}
                       onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-                      placeholder={editingParts.icon ? 'Add words under the icon' : 'Face text'}
-                      aria-label={`Words on face ${editing + 1}`}
+                      placeholder={editingParts.icon ? 'Text under the icon' : 'Face text'}
+                      aria-label={`Text on face ${editing + 1}`}
                       autoComplete="off"
                       autoCorrect="off"
                       enterKeyHint="done"
