@@ -255,8 +255,14 @@ describe('Color code', () => {
     fireEvent.change(box, { target: { value: '#384F050' } });
     expect(picked).not.toHaveBeenCalled();
     expect(box.value).toBe('#384050');
-    fireEvent.change(box, { target: { value: '#1E84050' } });
+    for (const into of ['#1E84050', '#38F04050']) fireEvent.change(box, { target: { value: into } });
     expect(picked).not.toHaveBeenCalled();
+    // Pasted over the whole code: read, or named as not a code
+    fireEvent.change(box, { target: { value: 'rgb(30, 136, 229)' } });
+    leave(box);
+    expect(box).toHaveAttribute('aria-invalid', 'true');
+    fireEvent.change(box, { target: { value: '#1E88E5FF' } });
+    expect(picked).toHaveBeenLastCalledWith('#1E88E5');
     fireEvent.change(box, { target: { value: ' #1E88E5' } });
     expect(picked).toHaveBeenLastCalledWith('#1E88E5');
   });

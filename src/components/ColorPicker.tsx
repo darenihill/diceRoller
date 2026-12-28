@@ -26,6 +26,14 @@ interface ColorPickerProps {
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const SHORT_HEX = /^#[0-9a-fA-F]{3}$/;
 
+/** How many letters of the old code still stand before and after what was put in */
+function keptOf(old: string, next: string): number {
+  let start = 0, end = 0;
+  while (start < old.length && old[start] === next[start]) start++;
+  while (end < old.length - start && old[old.length - 1 - end] === next[next.length - 1 - end]) end++;
+  return start + end;
+}
+
 function hexToHsl(hex: string): { h: number; l: number } {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
   const max = Math.max(r, g, b), min = Math.min(r, g, b);
@@ -88,8 +96,8 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, label
     // A pasted code often brings a space along
     const code = `#${raw.replace(/[#\s]/g, '')}`;
     // A letter put into a full code would push its last one off and still read as
-    // a color, so a full box takes no more (a pasted #RRGGBBAA is cut to fit)
-    if (shownCode.length === 7 && code.length > 7 && !/^#[0-9a-fA-F]{8}$/.test(code)) return;
+    // a color, so a full box takes no more. Text that replaced the code is let in
+    if (shownCode.length === 7 && code.length > 7 && keptOf(shownCode, code) >= 4) return;
     const next = code.slice(0, 7);
     setDraft(next);
     setLeftCode(null);
