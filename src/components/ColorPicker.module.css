@@ -124,6 +124,16 @@
   text-transform: uppercase;
 }
 
+.hexInvalid {
+  border-color: var(--md-sys-color-error);
+}
+
+.codeNote {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
 .sliderLabel {
   display: flex;
   flex-direction: column;

@@ -1,6 +1,7 @@
 import React, { useId, useState } from 'react';
 import { Ban, Check, Plus } from 'lucide-react';
 import { COLORS, COLOR_NAMES, getContrastColor } from '../utils/diceUtils';
+import { afterPress } from '../utils/afterPress';
 import styles from './ColorPicker.module.css';
 
 /**
@@ -20,6 +21,7 @@ interface ColorPickerProps {
 }
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
+const SHORT_HEX = /^#[0-9a-fA-F]{3}$/;
 
 function hexToHsl(hex: string): { h: number; l: number } {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -60,10 +62,33 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, label
   const [hue, setHue] = useState(start.h);
   const [light, setLight] = useState(start.l);
   const [draft, setDraft] = useState<string | null>(null);
+  /** What was typed on leaving the box, when it isn't a color code; it stays in the box */
+  const [leftCode, setLeftCode] = useState<string | null>(null);
+  const badCode = draft !== null && leftCode === draft;
   const preview = isSame && sameAs ? sameAs : HEX.test(value) ? value : hslToHex(hue, light);
 
-  const pickPreset = (c: string) => { setShowSliders(false); onChange(c); };
-  const slide = (h: number, l: number) => { setHue(h); setLight(l); onChange(hslToHex(h, l)); };
+  const clearCode = () => { setDraft(null); setLeftCode(null); };
+  const takeCode = (code: string) => {
+    const hsl = hexToHsl(code);
+    setHue(hsl.h); setLight(hsl.l);
+    onChange(code.toUpperCase());
+  };
+  const typeCode = (raw: string) => {
+    // A pasted code often brings a space along
+    const next = `#${raw.replace(/[#\s]/g, '')}`.slice(0, 7);
+    setDraft(next);
+    setLeftCode(null);
+    if (HEX.test(next)) takeCode(next);
+  };
+  const leaveCode = () => {
+    if (draft === null) return;
+    // The short form, #18E, is the same code with each letter doubled
+    if (SHORT_HEX.test(draft)) takeCode(draft.replace(/[^#]/g, '$&$&'));
+    else if (draft !== '#' && !HEX.test(draft)) { afterPress(() => setLeftCode(draft)); return; }
+    clearCode();
+  };
+  const pickPreset = (c: string) => { clearCode(); setShowSliders(false); onChange(c); };
+  const slide = (h: number, l: number) => { clearCode(); setHue(h); setLight(l); onChange(hslToHex(h, l)); };
 
   return (
     <div className={styles.picker} role="group" aria-label={label}>
@@ -72,7 +97,7 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, label
           type="button"
           className={styles.same}
           aria-pressed={isSame}
-          onClick={() => { setShowSliders(false); onChange('transparent'); }}
+          onClick={() => { clearCode(); setShowSliders(false); onChange('transparent'); }}
         >
           <span className={styles.sameDot} style={{ backgroundColor: sameAs, color: getContrastColor(sameAs) }}>
             {isSame ? <Check size={14} strokeWidth={3} /> : <Ban size={14} strokeWidth={2.5} />}
@@ -116,24 +141,22 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, label
           <div className={styles.previewRow}>
             <span className={styles.preview} style={{ backgroundColor: preview }} aria-hidden="true" />
             <input
-              className={styles.hex}
+              className={`${styles.hex} ${badCode ? styles.hexInvalid : ''}`}
               aria-label="Color code"
               value={draft ?? (HEX.test(value) ? value.toUpperCase() : hslToHex(hue, light))}
-              maxLength={7}
+              autoComplete="off"
+              autoCorrect="off"
               spellCheck={false}
               autoCapitalize="characters"
-              onChange={e => {
-                const next = e.target.value.startsWith('#') ? e.target.value : `#${e.target.value}`;
-                setDraft(next);
-                if (HEX.test(next)) {
-                  const hsl = hexToHsl(next);
-                  setHue(hsl.h); setLight(hsl.l);
-                  onChange(next.toUpperCase());
-                }
-              }}
-              onBlur={() => setDraft(null)}
+              enterKeyHint="done"
+              aria-invalid={badCode ? true : undefined}
+              aria-describedby={badCode ? `${id}-code-note` : undefined}
+              onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+              onChange={e => typeCode(e.target.value)}
+              onBlur={leaveCode}
             />
           </div>
+          {badCode && <p id={`${id}-code-note`} className={styles.codeNote} role="status">Type a color code like #1E88E5</p>}
           <label className={styles.sliderLabel}>
             Color
             <input

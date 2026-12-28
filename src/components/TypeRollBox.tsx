@@ -23,6 +23,7 @@ interface TypeRollBoxProps {
 /** RPG mode: type 2d6+3, d20 adv or 1d8+2d6 and roll it in one go. */
 export const TypeRollBox = ({ onRoll, onPutOut, disabled = false, savedRolls = [], onSaveRoll, onRemoveSavedRoll, prefill, onTextChange }: TypeRollBoxProps) => {
   const [text, setText] = useState('');
+  const [note, setNote] = useState<string | null>(null);
   // On a phone the box shares the top line with the name, so the hint is shorter
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 600px)').matches);
   useEffect(() => {
@@ -37,9 +38,9 @@ export const TypeRollBox = ({ onRoll, onPutOut, disabled = false, savedRolls = [
   if (prefill && prefill.n !== filledN) {
     setFilledN(prefill.n);
     setText(prefill.text);
+    setNote(null);
   }
   const leftWindow = useRef(false);
-  const [note, setNote] = useState<string | null>(null);
   useEffect(() => { onTextChange?.(text); }, [text, onTextChange]);
   // The roll being named, once Save this roll is tapped
   const [naming, setNaming] = useState<TypedRoll | null>(null);
@@ -49,6 +50,8 @@ export const TypeRollBox = ({ onRoll, onPutOut, disabled = false, savedRolls = [
     const result = parseRollNotation(text);
     if (!result.ok) {
       setNote(result.note);
+      // Nothing typed yet: + says so and opens the box to type in (standard 20.13)
+      if (!text.trim()) input?.focus();
       return;
     }
     setNote(null);
@@ -121,7 +124,7 @@ export const TypeRollBox = ({ onRoll, onPutOut, disabled = false, savedRolls = [
           <button
             type="submit"
             className={`md-button md-button-surface ${onPutOut ? styles.add : styles.go}`}
-            disabled={disabled || !text.trim()}
+            disabled={disabled}
             aria-label={onPutOut ? 'Put out these dice' : undefined}
             title={onPutOut ? 'Put out these dice, then tap Roll' : undefined}
           >
@@ -151,6 +154,9 @@ export const TypeRollBox = ({ onRoll, onPutOut, disabled = false, savedRolls = [
             type="text"
             enterKeyHint="done"
             autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="words"
+            spellCheck={false}
             maxLength={MAX_ROLL_NAME}
             placeholder={naming.text}
             aria-label={`Name for ${naming.text}`}
