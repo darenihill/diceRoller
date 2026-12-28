@@ -70,6 +70,8 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
   const editingParts = editing !== null ? faceParts(parseFaceContent(dice.customFaces[editing]).content) : null;
   const activeFaceColour = parseFaceContent(dice.customFaces[activeFace] ?? '').bgColor;
   const containerRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
+  const iconGridRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   /** Which face the next chosen picture goes on; 'new' adds a picture face */
   const pictureTarget = useRef<number | 'new'>('new');
@@ -90,6 +92,26 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
     focusGrip.current = null;
   });
 
+  // The pinned Done row and color row lie over the end of the list, and the
+  // browser counts what is under them as in view: with the keyboard, the picked
+  // icon sat hidden behind Done (fresh eyes, 2026-12-27)
+  const revealFocused = () => {
+    const el = document.activeElement as HTMLElement | null;
+    const footer = footerRef.current;
+    if (!el || !footer || !containerRef.current?.contains(el) || footer.contains(el) || !el.matches(':focus-visible')) return;
+    const row = containerRef.current.querySelector<HTMLElement>('[data-pinned="true"]');
+    if (row?.contains(el)) return;
+    // The color row only lies over what comes before it
+    const before = row && (el.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const edge = Math.min(footer.getBoundingClientRect().top, before ? row.getBoundingClientRect().top : Infinity);
+    const under = el.getBoundingClientRect().bottom + 8 - edge;
+    const box = footer.closest('[data-dialog-content]');
+    if (box && under > 0) box.scrollTop += under;
+  };
+  // An added face pushes the text box down, out of sight while still typing in it
+  const faceCount = dice.customFaces.length;
+  useEffect(() => { revealFocused(); }, [faceCount, noteUp]);
+
   // The faces as they are now, for edits that finish after a picture is shrunk
   const latestDice = useRef(dice);
   useEffect(() => { latestDice.current = dice; }, [dice]);
@@ -101,7 +123,10 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
   const addCustomFace = (text: string) => {
     // A face keeps its first 60 letters, as it would after a reload or a share link
     const faces = splitFaceList(text).map(f => f.slice(0, MAX_FACE_TEXT_LENGTH));
-    if (faces.length === 0) return;
+    if (faces.length === 0) {
+      onNote?.('Type a word for the face first');
+      return;
+    }
     const before = dice.customFaces;
     const room = Math.max(0, MAX_CUSTOM_FACES - before.length);
     const added = faces.slice(0, room);
@@ -112,7 +137,8 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
     if (faces.length > 1 || leftOut > 0) {
       const addedText = `Added ${added.length} face${added.length === 1 ? '' : 's'}`;
       onNote?.(
-        leftOut > 0 ? `${addedText}. ${leftOut} left out, a die holds ${MAX_CUSTOM_FACES}` : addedText,
+        // Short enough to read whole beside Undo on a phone (stories review, 2026-12-27)
+        leftOut > 0 ? `Added ${added.length} of ${faces.length}. A die holds ${MAX_CUSTOM_FACES}` : addedText,
         added.length > 0 ? () => ({ customFaces: before }) : undefined,
       );
     }
@@ -232,6 +258,12 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
       return;
     }
     setCustomInput([head, pastedListForBox(pasted), tail].filter(Boolean).join(', '));
+  };
+
+  /** The + goes as the rest come in, so focus moves on to the first new icon */
+  const showMoreIcons = () => {
+    setShowAllIcons(true);
+    requestAnimationFrame(() => iconGridRef.current?.querySelectorAll('button')[COMMON_ICONS.length]?.focus());
   };
 
   /** Puts an icon on a face (or takes it off, tapping the same one), keeping its words */
@@ -370,7 +402,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
 
   return (
     <Modal isOpen={isOpen} onClose={finish} title="Die settings" header={tabsHeader} notice="inside">
-      <div className={styles.container} ref={containerRef}>
+      <div className={styles.container} ref={containerRef} onFocus={revealFocused}>
 
         {tab === 'settings' && (
         <div className={styles.sectionCard} role="tabpanel" id={`${fieldId}-panel-settings`} aria-labelledby={`${fieldId}-tab-settings`}>
@@ -627,7 +659,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                   )}
                 </div>
               )}
-              <div className={styles.iconGrid} style={{ maxHeight: showAllIcons ? '150px' : 'auto', overflowY: showAllIcons ? 'auto' : 'visible' }}>
+              <div ref={iconGridRef} className={styles.iconGrid} style={{ maxHeight: showAllIcons ? '150px' : 'auto', overflowY: showAllIcons ? 'auto' : 'visible' }}>
                 {(showAllIcons ? ALL_ICONS : COMMON_ICONS).map(icon => (
                   <button 
                     key={icon.name} 
@@ -641,7 +673,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                   </button>
                 ))}
                 {!showAllIcons && (
-                  <button onClick={() => setShowAllIcons(true)} className={styles.iconBtnMore} aria-label="More icons" title="More icons">
+                  <button onClick={showMoreIcons} className={styles.iconBtnMore} aria-label="More icons" title="More icons">
                     <Plus size={18} strokeWidth={2.5} />
                   </button>
                 )}
@@ -663,7 +695,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                   <div className={styles.editNote}>
                     <span className={styles.modeTitle}>Changing face {editing + 1}</span>
                     <button type="button" className={styles.newFaceInstead} onClick={() => setEditFace(null)}>Add a new face instead</button>
-                    <span className={styles.sublabel} style={{ margin: 0, flexBasis: '100%' }}>Words on this face{editingParts.icon ? `, under the ${editingParts.icon.toLowerCase()}` : ''}. Changes save as you type</span>
+                    <span className={styles.sublabel} style={{ margin: 0, flexBasis: '100%' }}>Words on this face{editingParts.icon ? `, under the ${editingParts.icon.toLowerCase()}` : ''}. {textDraft?.index === editing && !textDraft.text.trim() && !editingParts.icon && editingParts.text ? `Empty, so it stays "${editingParts.text}" until you type` : 'Changes save as you type'}</span>
                   </div>
                   <div className={styles.addFaceRow}>
                     <input
@@ -727,7 +759,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
         </div>)}
 
         {/* Footer Actions */}
-        <div className={styles.footer}>
+        <div className={styles.footer} ref={footerRef}>
         <DialogNotice />
         <div className={styles.footerActions}>
           <button 

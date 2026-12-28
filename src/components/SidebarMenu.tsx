@@ -64,6 +64,23 @@ export const SidebarMenu: React.FC<SidebarMenuProps> = ({
     return () => document.removeEventListener('keydown', onKey);
   }, [isOpen, onToggle]);
 
+  // Tab goes round the menu button and the tiles while the menu is open: it
+  // went on to the dice hidden behind them (fresh eyes, 2026-12-27)
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      const toggle = toggleRef.current;
+      if (e.key !== 'Tab' || !toggle || document.querySelector('[aria-modal="true"]')) return;
+      const stops = [toggle, ...document.querySelectorAll<HTMLElement>('[data-menu-panel] button')];
+      const at = stops.indexOf(document.activeElement as HTMLElement);
+      const next = at < 0 ? (e.shiftKey ? stops.length - 1 : Math.min(1, stops.length - 1)) : (at + (e.shiftKey ? -1 : 1) + stops.length) % stops.length;
+      e.preventDefault();
+      stops[next].focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isOpen]);
+
   // Phone Back closes the menu instead of leaving the app
   useBackToClose(isOpen, onToggle);
   // On a phone the menu is the same bottom sheet as the dialogs (the Desk
@@ -177,6 +194,7 @@ const MenuPanel: React.FC<{ phone: boolean; dialogOpen: boolean; onClose: () => 
     <motion.div
       className={`${styles.menu} ${phone ? styles.sheet : ''} ${sheet.dragging ? styles.dragging : ''} md-card`}
       data-sheet={phone ? '' : undefined}
+      data-menu-panel=""
       custom={{ phone, swap: dialogOpen }}
       variants={panelVariants}
       initial="hidden"

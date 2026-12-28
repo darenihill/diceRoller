@@ -51,6 +51,8 @@
 .inputField,
 .stepperInput,
 .faceValueInput {
+  /* Brought into view as the phone keyboard rises, a box lands clear of the pinned Done row */
+  scroll-margin-bottom: 96px;
   border: 1px solid var(--md-sys-color-outline);
   background-color: transparent;
   color: var(--md-sys-color-on-surface);
@@ -542,6 +544,12 @@
   /* Whole words only: "Settin|gs" and "Hist|ory" at 200% text (review 2026-12-22) */
   overflow-wrap: normal;
   cursor: pointer;
+}
+
+/* The row scrolls, which cut the ring to a thin line: it goes inside
+   (fresh eyes, 2026-12-27) */
+.tab:focus-visible {
+  outline-offset: -3px;
 }
 
 .tabActive {

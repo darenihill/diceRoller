@@ -10,7 +10,7 @@ import type { DiceData } from '../types';
 import { sanitizeRollHistory, type RollHistoryItem } from '../hooks/useDiceState';
 import { readItem, removeItem, saveQuietly, whenFull } from './safeStorage';
 import { MAX_HISTORY_LENGTH } from './constants';
-import { faceLabel, generateId, parseFaceContent, sanitizeDiceList } from './diceUtils';
+import { firstFaces, generateId, sanitizeDiceList } from './diceUtils';
 import { suggestSaveName } from './setName';
 import { sanitizeSavedRolls } from './savedRolls';
 
@@ -167,10 +167,17 @@ export function deletedName(item: DeletedThing): string {
   if (item.kind === 'game') return item.name;
   if (item.kind === 'rolls') return rollsLabel(item.rolls.length, item.game);
   if (item.kind === 'savedRoll') return item.name;
-  if (item.kind === 'dice') return suggestSaveName(item.dice, null, []);
+  if (item.kind === 'dice') {
+    const name = suggestSaveName(item.dice, null, []);
+    if (name !== 'Custom dice') return name;
+    // Two sets of dice with words were both "Custom dice", so they go by the
+    // first die's faces, as a single die does (fresh eyes, 2026-12-27)
+    const words = item.dice.map(d => firstFaces(d.customFaces)).find(Boolean);
+    const more = item.dice.length - 1;
+    return words ? `${words}${more > 0 ? ` + ${more} more` : ''}` : name;
+  }
   // A die with no name goes by its first faces: "Dishes, Trash, Vacuum…"
-  const words = item.die.customFaces.map(f => faceLabel(parseFaceContent(f).content)).filter(Boolean);
-  return item.die.name?.trim() || (words.length > 0 ? words.slice(0, 3).join(', ') + (words.length > 3 ? '…' : '') : 'Custom die');
+  return item.die.name?.trim() || firstFaces(item.die.customFaces) || 'Custom die';
 }
 
 /** Where it was */

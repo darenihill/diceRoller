@@ -280,8 +280,9 @@
   flex: 1;
 }
 
-/* On a phone the menu button sits above the lock on the left, so the bar
-   lines up with Roll on the right and stays clear of the menu */
+/* On a phone the bar lines up with Roll on the right. It sits above all three
+   buttons, so long words take the full width: "Opened your default dice" was
+   cut to "Opened your…" at 360px (fresh eyes, 2026-12-27) */
 @media (max-width: 468px) {
   /* Doubled so it outranks the Undo bar's own screen-wide max-width, in
      RPG Mode too (second read, 2026-11-05) */
@@ -289,7 +290,7 @@
     left: auto;
     right: max(16px, env(safe-area-inset-right, 0px));
     transform: none;
-    max-width: calc(100vw - 120px);
+    max-width: calc(100vw - 32px);
     animation-name: slideUpRight;
   }
   /* The Robber note takes the full width inside the 16px gutters, so it
@@ -298,14 +299,6 @@
     left: max(16px, env(safe-area-inset-left, 0px));
     max-width: none;
     width: auto;
-  }
-}
-
-/* On the narrowest phones Undo and × left no room for the words, so the bar
-   takes the full width: it sits above the buttons, not beside them */
-@media (max-width: 359px) {
-  .toast.toast {
-    max-width: calc(100vw - 32px);
   }
 }
 

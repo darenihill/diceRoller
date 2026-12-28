@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, useRef, useLayoutEffect } from 'react';
 import LZString from 'lz-string';
 import styles from './App.module.css';
-import { useDiceState } from './hooks/useDiceState';
+import { hasMatchingDice, useDiceState } from './hooks/useDiceState';
 import { useRollKeys } from './hooks/useRollKeys';
 import { useStorage, freezeSaves } from './hooks/useStorage';
 import { Dice, type GlideOrigin } from './components/Dice';
@@ -48,8 +48,8 @@ import { TableView } from './components/TableView';
 import { tableTiles, tableMath } from './utils/tableView';
 import { gameKeyOf } from './utils/rollGroups';
 import { diceFromHistory } from './utils/historyReuse';
-import type { RollHistoryItem } from './hooks/useDiceState';
-import { saveItem, onSaveRefused, readItem } from './utils/safeStorage';
+import type { RollAdvantageMode, RollHistoryItem } from './hooks/useDiceState';
+import { saveItem, onSaveRefused, readItem, storageBlocked } from './utils/safeStorage';
 import { useWakeLock } from './hooks/useWakeLock';
 import { useNewVersion } from './hooks/useNewVersion';
 import { SAVED } from './utils/savedValues';
@@ -430,6 +430,10 @@ function App() {
           // The dice it replaced also wait in Recently deleted, like Clear all's (security review 2026-12-22)
           const row = keepOpenedOver(mine);
           offerUndo('Opened shared dice', () => { removeDeleted(row); bringBackDice(mine); }, { big: true, deletedIds: [row] });
+        } else if (mine.length === 0) {
+          // A first visit by link said nothing about whose dice these are
+          // (fresh eyes, 2026-12-27)
+          showToast('Opened shared dice');
         }
         return;
       }
@@ -1284,6 +1288,24 @@ function App() {
     else if (buzzEnabled) scheduleLandingBuzz(soundTimersRef);
   };
 
+  // One d20 and ADV rolled one d20 and said nothing (fresh eyes, 2026-12-27)
+  const [pairAsk, setPairAsk] = useState(0);
+  const pairAnswered = useRef(0);
+  const changeRollAdvantage = (mode: RollAdvantageMode) => {
+    setRollAdvantage(mode);
+    setPairAsk(n => n + 1);
+  };
+  // It waits for an Undo or message that is up, and isn't needed when
+  // the box holds a roll: that brings its own dice
+  useEffect(() => {
+    if (pairAnswered.current === pairAsk || undoOffer || toast) return;
+    pairAnswered.current = pairAsk;
+    if (!rpgMode || rollAdvantage === 'normal' || hasMatchingDice(diceList)) return;
+    // As Roll reads the box: text whose dice are already out is spent
+    if (typedOverDiceRef.current === diceList && parseRollNotation(typedTextRef.current).ok) return;
+    showToast(`${rollAdvantage === 'advantage' ? 'Advantage' : 'Disadvantage'} needs two of the same die. Add one with +.`);
+  }, [pairAsk, undoOffer, toast, rpgMode, rollAdvantage, diceList, showToast]);
+
   const handleRollOne = (id: string) => {
     // A held die stays put until it is released (owner, 2026-11-05)
     if (diceList.find(d => d.id === id)?.held) return;
@@ -1460,7 +1482,7 @@ function App() {
   // (fix, 2026-11-10)
   const notice = menuOpen || addMenuOpen ? null : storageFull ? (
     <div className={`${styles.undoToast} ${styles.storageToast} ${toastPlace}`} role="alert">
-      <span>Storage is full, so your last change wasn't saved.</span>
+      <span>{storageBlocked() ? "Saving is off in this browser, so nothing is kept." : "Storage is full, so your last change wasn't saved."}</span>
       <button className={styles.undoButton} onClick={() => { setStorageFull(false); handleExportData(); }}>Export backup</button>
       <button className={styles.undoButton} onClick={() => setStorageFull(false)} aria-label="Close storage message" style={{ minWidth: 44 }}>✕</button>
     </div>
@@ -1699,7 +1721,7 @@ function App() {
         onChangeModifier={setModifier}
         rpgMode={rpgMode}
         rollAdvantage={rollAdvantage}
-        onChangeRollAdvantage={setRollAdvantage}
+        onChangeRollAdvantage={changeRollAdvantage}
       />
 
       {/* Decomposed Modals & Dialogs */}

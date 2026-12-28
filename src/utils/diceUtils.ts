@@ -256,6 +256,15 @@ function hslToHex(h: number, s: number, l: number): string {
   return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
 }
 
+/** A die's first words, "Dishes, Trash, Vacuum…", for a die with no name; '' for plain numbers */
+export function firstFaces(customFaces: string[]): string {
+  if (customFaces.length === 0 || isNumberedFaces(customFaces)) return '';
+  const words = customFaces.map(f => faceLabel(parseFaceContent(f).content)).filter(Boolean)
+    .map(w => (w.length > 18 ? `${w.slice(0, 17).trimEnd()}…` : w));
+  const first = words.slice(0, 3).join(', ');
+  return words.length > 3 && !first.endsWith('…') ? `${first}…` : first;
+}
+
 /**
  * True when the faces are just the numbers 1..n in order (whatever their
  * colors or pictures), as "Color every face differently" makes from a plain

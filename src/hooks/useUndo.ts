@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { firstFaces } from '../utils/diceUtils';
 
 /** Seven seconds, the same in every app (app standards, standard 2) */
 export const UNDO_WINDOW_MS = 7000;
@@ -131,7 +132,7 @@ export function useUndo(windowMs = UNDO_WINDOW_MS) {
   return { offer, offerUndo, runUndo, dismiss, pause, resume, paused, elapsed };
 }
 
-/** Short name for a die in messages: its own name, else d6, d20 and so on. */
-export function dieLabel(die: { name?: string; faces: number }): string {
-  return die.name?.trim() || `d${die.faces}`;
+/** Short name for a die in messages: its own name, else its first words, else d6, d20 and so on. */
+export function dieLabel(die: { name?: string; faces: number; customFaces?: string[] }): string {
+  return die.name?.trim() || firstFaces(die.customFaces ?? []) || `d${die.faces}`;
 }

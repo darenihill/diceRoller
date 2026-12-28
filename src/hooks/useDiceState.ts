@@ -56,6 +56,14 @@ function readStoredModifier(): number {
   return Number.isInteger(n) && Math.abs(n) <= MAX_STORED_MODIFIER ? n : 0;
 }
 
+const isPlainDie = (d: DiceData) => d.customFaces.length === 0 || isNumberedFaces(d.customFaces);
+
+/** Whether Advantage has anything to choose from: two plain dice of one kind */
+export function hasMatchingDice(dice: DiceData[]): boolean {
+  const plain = dice.filter(isPlainDie).map(d => d.faces);
+  return new Set(plain).size < plain.length;
+}
+
 function readStoredAdvantage(): RollAdvantageMode {
   const v = readStored(ADVANTAGE_KEY);
   return v === 'advantage' || v === 'disadvantage' ? v : 'normal';
@@ -330,7 +338,7 @@ export const useDiceState = () => {
       // whose faces are just 1..n in color still counts as plain.
       const faceGroups: Record<number, { index: number; val: number }[]> = {};
       processedList.forEach((d, i) => {
-        if (d.customFaces.length > 0 && !isNumberedFaces(d.customFaces)) return;
+        if (!isPlainDie(d)) return;
         if (!faceGroups[d.faces]) {
           faceGroups[d.faces] = [];
         }

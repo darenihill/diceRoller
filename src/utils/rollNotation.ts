@@ -45,7 +45,9 @@ export function parseRollNotation(input: string): ParseResult {
   if (!compact) return { ok: false, note: `Add the dice too, like d20 adv.` };
   if (!/^[+-]?[0-9d]+([+-][0-9d]+)*$/.test(compact)) {
     // Name the part it can't read, so it's clear what to change
-    const bad = compact.match(/[^0-9d+-]+/)?.[0];
+    // as it was typed: "roll with" read back as "rollwith" (fresh eyes, 2026-12-27)
+    const word = s.split(/\s+/).find(w => /[^0-9d+-]/.test(w)) ?? '';
+    const bad = /^[a-z]+$/.test(word) ? word : word.match(/[^0-9d+-]+/)?.[0];
     return { ok: false, note: bad ? `The app can't read "${bad}". ${EXAMPLES}` : `That roll has something the app can't read. ${EXAMPLES}` };
   }
 
