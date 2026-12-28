@@ -663,7 +663,8 @@ function App() {
     trackEvent('table_view_toggled', { enabled: next });
   };
   const heldNow = new Set(diceList.filter(d => d.held).map(d => d.id));
-  const tiles = tableRolling ? tableTiles(diceList)
+  // Which die gets dropped waits for the landing, as it does on the dice
+  const tiles = tableRolling ? tableTiles(diceList).map(t => ({ ...t, dropped: false }))
     : showTable && tableRoll ? tableRoll.tiles.map(t => ({ ...t, held: heldNow.has(t.id) })) : [];
 
   // Dice Size & Grid layout calculations

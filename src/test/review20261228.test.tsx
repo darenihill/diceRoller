@@ -292,3 +292,22 @@ describe("a die's Hold button", () => {
     expect(screen.getByRole('button', { name: 'Release' })).not.toHaveAttribute('aria-pressed');
   });
 });
+
+describe('Table view while a roll with advantage is in the air', () => {
+  afterEach(() => vi.useRealTimers());
+  it('does not say which die is dropped until it lands', () => {
+    vi.useFakeTimers();
+    localStorage.setItem('rpgMode', 'true');
+    localStorage.setItem('tableView', 'true');
+    render(<App />);
+    fireEvent.change(screen.getByRole('textbox', { name: /Type a roll/ }), { target: { value: 'd20 adv' } });
+    const roll = () => fireEvent.click(document.querySelector('[data-roll-button]')!);
+    const land = () => act(() => { vi.advanceTimersByTime(ROLL_DURATION_MS + 200); });
+    roll(); land();
+    roll();
+    act(() => { vi.advanceTimersByTime(100); });
+    expect(screen.getByTestId('table-view').querySelector('[title*="ropped"]')).toBeNull();
+    land();
+    expect(screen.getByTestId('table-view').querySelector('[title*="ropped"]')).not.toBeNull();
+  });
+});
