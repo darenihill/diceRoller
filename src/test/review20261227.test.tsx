@@ -44,16 +44,16 @@ describe('review, December 27', () => {
     expect(document.body.textContent).not.toContain('needs two of the same die');
   });
 
-  it('ADV says so once the Undo bar has gone, and not with a roll waiting in the box', () => {
+  it('ADV says so above an Undo bar that is up, and not with a roll waiting in the box', () => {
     localStorage.setItem('rpgMode', 'true');
     open([die('a', 20), die('b', 20)]);
     fireEvent.click(document.querySelector('[data-dice-id]')!);
     fireEvent.click(screen.getAllByRole('button', { name: /^Remove/ })[0]);
     fireEvent.click(screen.getByTestId('roll-type-chip'));
     fireEvent.click(screen.getByRole('button', { name: 'ADV' }));
-    expect(document.body.textContent).not.toContain('needs two of the same die');
-    act(() => { vi.advanceTimersByTime(UNDO_WINDOW_MS + 100); });
+    expect(screen.getByTestId('undo-bar')).toBeTruthy();
     expect(say()).toContain('Advantage needs two of the same die');
+    act(() => { vi.advanceTimersByTime(UNDO_WINDOW_MS + 100); });
     act(() => { vi.advanceTimersByTime(8000); });
     fireEvent.change(screen.getByLabelText(/^Type a roll, like/), { target: { value: 'd20 adv' } });
     fireEvent.click(screen.getByRole('button', { name: 'DIS' }));
@@ -71,16 +71,16 @@ describe('review, December 27', () => {
     expect(say()).toContain('Advantage needs two of the same die');
   });
 
-  it("Undo's own message shows before the one ADV has waiting", () => {
+  it("Undo's own message takes the place of ADV's", () => {
     localStorage.setItem('rpgMode', 'true');
     open([die('a', 20), die('b', 6)]);
     fireEvent.click(screen.getAllByRole('button', { name: /^Remove/ })[0]);
     fireEvent.click(screen.getByTestId('roll-type-chip'));
     fireEvent.click(screen.getByRole('button', { name: 'ADV' }));
+    expect(say()).toContain('Advantage needs two of the same die');
     fireEvent.click(screen.getByRole('button', { name: /^Undo/ }));
     expect(say()).toMatch(/is back/);
-    act(() => { vi.advanceTimersByTime(4000); });
-    expect(say()).toContain('Advantage needs two of the same die');
+    expect(say()).not.toContain('Advantage needs two of the same die');
   });
 
   it('only plain dice of one kind count as a pair', () => {

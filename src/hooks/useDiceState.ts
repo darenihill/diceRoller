@@ -174,6 +174,11 @@ export const useDiceState = () => {
     toastTimer.current = setTimeout(() => setToast(null), TOAST_DURATION_MS);
   }, []);
 
+  const hideToast = useCallback(() => {
+    clearTimeout(toastTimer.current);
+    setToast(null);
+  }, []);
+
   const toggleRpgMode = useCallback(() => {
     setRpgMode(prev => {
       const next = !prev;
@@ -520,6 +525,7 @@ export const useDiceState = () => {
     restoreHistory,
     toast,
     showToast,
+    hideToast,
     insertDiceAt,
     restoreDice
   };

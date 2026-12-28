@@ -105,6 +105,8 @@ describe('letting go of pictures nothing uses', () => {
     resetFaceImageCache();
     const many = Object.fromEntries(Array.from({ length: MAX_FACE_IMAGES }, (_, i) => [`b${i}`, 'data:image/png;base64,AAAA']));
     expect(importFaceImages({ old1: 'data:image/png;base64,ZZZZ' })).toBe(true);
+    // Only a picture some face still names counts as one that didn't fit
+    localStorage.setItem('defaultDiceSet', JSON.stringify([{ faces: 2, customFaces: ['1:img:old1', '2'] }]));
     expect(importFaceImages(many)).toBe(false);
     resetFaceImageCache();
     const kept = getFaceImages();
