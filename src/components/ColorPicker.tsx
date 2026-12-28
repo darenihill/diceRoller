@@ -83,14 +83,14 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({ value, onChange, label
     setSeen({ value, subject });
     if (draft !== null && (seen.subject !== subject || draft.toUpperCase() !== value.toUpperCase())) clearCode();
   }
-  const shownCode = draft ?? (HEX.test(value) ? value.toUpperCase() : hslToHex(hue, light));
+  const shownCode = draft ?? preview.toUpperCase();
   const typeCode = (raw: string) => {
-    // A letter typed into a full code would push its last one off and still read
-    // as a color, so a full box takes no more
-    const full = shownCode.length === 7 && raw.length > 7;
-    if (full && [...`${shownCode} `].some((_, i) => raw.startsWith(shownCode.slice(0, i)) && raw.endsWith(shownCode.slice(i)))) return;
     // A pasted code often brings a space along
-    const next = `#${raw.replace(/[#\s]/g, '')}`.slice(0, 7);
+    const code = `#${raw.replace(/[#\s]/g, '')}`;
+    // A letter put into a full code would push its last one off and still read as
+    // a color, so a full box takes no more (a pasted #RRGGBBAA is cut to fit)
+    if (shownCode.length === 7 && code.length > 7 && !/^#[0-9a-fA-F]{8}$/.test(code)) return;
+    const next = code.slice(0, 7);
     setDraft(next);
     setLeftCode(null);
     if (HEX.test(next)) takeCode(next);

@@ -262,7 +262,7 @@ describe('A second open tab', () => {
 
 it('an empty Recently deleted says replaced things wait there too', () => {
   render(<RecentlyDeletedModal isOpen onClose={() => {}} items={[]} onRestore={() => {}} />);
-  expect(screen.getByText('Nothing here. Deleted and replaced items stay 30 days.')).toBeTruthy();
+  expect(screen.getByText('Nothing here. Deleted and replaced items stay up to 30 days.')).toBeTruthy();
 });
 
 vi.setConfig({ testTimeout: 15000 });

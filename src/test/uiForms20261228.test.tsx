@@ -235,6 +235,12 @@ describe('Color code', () => {
     expect(box().value).toBe('#0A0B0C');
   });
 
+  it('shows the die\'s own color for a face set to the same', () => {
+    render(<ColorPicker label="Face" value="transparent" sameAs="#384050" onChange={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Custom color' }));
+    expect((screen.getByLabelText('Color code') as HTMLInputElement).value).toBe('#384050');
+  });
+
   it('a color picked from the dots clears a bad code', () => {
     const { box } = setup();
     fireEvent.change(box, { target: { value: '#12' } });
@@ -249,6 +255,8 @@ describe('Color code', () => {
     fireEvent.change(box, { target: { value: '#384F050' } });
     expect(picked).not.toHaveBeenCalled();
     expect(box.value).toBe('#384050');
+    fireEvent.change(box, { target: { value: '#1E84050' } });
+    expect(picked).not.toHaveBeenCalled();
     fireEvent.change(box, { target: { value: ' #1E88E5' } });
     expect(picked).toHaveBeenLastCalledWith('#1E88E5');
   });

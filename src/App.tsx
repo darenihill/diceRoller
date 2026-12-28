@@ -443,7 +443,7 @@ function App() {
         }
         return;
       }
-      showToast("Couldn't open that share link. Ask for a new one.");
+      showToast("Couldn't open that share link. Your dice are unchanged.");
     }
 
     // A landing page opens with its game, ahead of the visitor's usual dice
@@ -548,7 +548,7 @@ function App() {
       const { dice: shared, name } = readShareLink(hash);
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
       if (shared.length === 0) {
-        showToast("Couldn't open that share link. Ask for a new one.");
+        showToast("Couldn't open that share link. Your dice are unchanged.");
         return;
       }
       const mine = latestDiceRef.current;

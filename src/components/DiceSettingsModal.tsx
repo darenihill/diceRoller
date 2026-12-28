@@ -357,7 +357,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
       return;
     }
     if (!id) {
-      setPictureError('Picture not added. Remove others to make room.');
+      setPictureError('No room for this picture. Remove others first.');
       return;
     }
     const target = pictureTarget.current;
@@ -653,7 +653,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                     label={`Color for face ${activeFace + 1}`}
                     value={activeFaceColour}
                     sameAs={dice.color}
-                    subject={parseFaceContent(dice.customFaces[activeFace] ?? '').content}
+                    subject={`${dice.customFaces.length} ${parseFaceContent(dice.customFaces[activeFace] ?? '').content}`}
                     onChange={(color) => updateCustomFaceColor(activeFace, color)}
                   />
                 </div>

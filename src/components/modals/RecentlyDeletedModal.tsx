@@ -35,7 +35,7 @@ export const RecentlyDeletedModal: React.FC<RecentlyDeletedModalProps> = ({ isOp
   <Modal isOpen={isOpen} onClose={onClose} title="Recently deleted">
     <p className={modalStyles.toggleDesc} style={{ margin: 0 }}>
       {items.length === 0
-        ? `Nothing here. Deleted and replaced items stay ${KEEP_DAYS} days.`
+        ? `Nothing here. Deleted and replaced items stay up to ${KEEP_DAYS} days.`
         : `Deleted for good after ${KEEP_DAYS} days`}
     </p>
     {items.length > 0 && <Rows items={items} onRestore={onRestore} />}
