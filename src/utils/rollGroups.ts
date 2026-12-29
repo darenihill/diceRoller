@@ -70,22 +70,23 @@ export interface RollGroup {
 export function recentGroups(history: RollHistoryItem[], currentKey: string | null, others = 3): RollGroup[] {
   const order: string[] = [];
   const counts = new Map<string, number>();
-  const names = new Map<string, string>();
   for (const item of history) {
     const key = gameKeyOf(item);
     if (!key) continue;
     if (!counts.has(key)) order.push(key);
     counts.set(key, (counts.get(key) ?? 0) + 1);
-    if (!names.has(key) && item.game) names.set(key, item.game);
   }
   const rest = order.filter(k => k !== currentKey).slice(0, others);
   const keys = currentKey && counts.has(currentKey) ? [currentKey, ...rest] : rest;
-  return keys.map(key => ({ key, label: names.get(key) ?? diceSummary(key), count: counts.get(key) ?? 0 }));
+  return keys.map(key => ({ key, label: groupLabel(history, key), count: counts.get(key) ?? 0 }));
 }
 
-/** The name to show for a game in the log */
+/** The name to show for a game in the log. Games with the same dice (Risk and
+ *  Yatzee) count and clear together, so both are named (stories review 2026-12-28) */
 export function groupLabel(history: RollHistoryItem[], key: string): string {
-  return history.find(i => i.game && gameKeyOf(i) === key)?.game ?? diceSummary(key);
+  const names = [...new Set(history.flatMap(i => (i.game && gameKeyOf(i) === key ? [i.game] : [])))];
+  if (names.length === 0) return diceSummary(key);
+  return names.length > 2 ? `${names[0]} + ${names.length - 1} more` : names.join(' + ');
 }
 
 /** A roll of dice with words and no numbers: its 0 is a score nobody rolled,

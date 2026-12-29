@@ -15,7 +15,7 @@ export const InstallModal: React.FC<InstallModalProps> = ({ isOpen, onClose }) =
     <ol className={styles.installSteps}>
       <li>
         <Share size={20} aria-hidden="true" />
-        <span>Tap <strong>Share</strong> at the bottom of the screen.</span>
+        <span>Tap <strong>Share</strong>.</span>
       </li>
       <li>
         <SquarePlus size={20} aria-hidden="true" />

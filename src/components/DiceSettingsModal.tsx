@@ -47,6 +47,9 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
   const [customInput, setCustomInput] = useState('');
   // What is typed in the faces box; null shows the die's count. Lets the box be cleared and retyped.
   const [facesDraft, setFacesDraft] = useState<string | null>(null);
+  // The number on the die when the faces box was first typed in: the 2 of a 20
+  // must not lose the 17 it shows (second read, 2026-12-28)
+  const numberBeforeTyping = useRef<number | null>(null);
   const fieldId = useId();
   const [showAllIcons, setShowAllIcons] = useState(false);
   /** Which of Color, Icons and Text is open on Custom faces. A die with no
@@ -121,9 +124,17 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
   const latestDice = useRef(dice);
   useEffect(() => { latestDice.current = dice; }, [dice]);
 
+  /** Its number, or one no die can fit where it shows a word */
+  const shownNumber = () => dice.customFaces.length === 0 ? dice.numberValue : Infinity;
+
   // More faces than the app keeps came back as 1000 after a reload (forms review, 2026-12-28)
   const setFaces = (num: number) => {
-    if (num >= MIN_FACES) onUpdate(dice.id, { held: false, faces: Math.min(num, MAX_FACES), customFaces: [] });
+    if (num < MIN_FACES) return;
+    const faces = Math.min(num, MAX_FACES);
+    // A word die's 0, or a 17 on what is now a d6, isn't one of its numbers (stories review 2026-12-28)
+    const shown = numberBeforeTyping.current ?? shownNumber();
+    const numberValue = shown <= faces ? shown : 1;
+    onUpdate(dice.id, { held: false, faces, customFaces: [], ...(numberValue === dice.numberValue ? {} : { numberValue, targetValue: undefined }) });
   };
 
   /** Leaving the faces box puts the die's own count back, so a number it couldn't take is named */
@@ -136,13 +147,14 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
       onNote?.(`A die can have ${MIN_FACES} to ${MAX_FACES} faces.`);
     });
     setFacesDraft(null);
+    numberBeforeTyping.current = null;
   };
 
   const addCustomFace = (text: string) => {
     // A face keeps its first 60 letters, as it would after a reload or a share link
     const faces = splitFaceList(text).map(f => f.slice(0, MAX_FACE_TEXT_LENGTH));
     if (faces.length === 0) {
-      onNote?.('Type a word for the face first');
+      onNote?.('Type the text for the face first');
       return;
     }
     const before = dice.customFaces;
@@ -317,7 +329,11 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
     }
     const newFaces = [...dice.customFaces];
     newFaces.splice(index, 1);
-    onUpdate(dice.id, { held: false, customFaces: newFaces });
+    // The die keeps showing the face it shows; when that one goes, its first
+    // (it went blank, or moved to the next name: stories review 2026-12-28)
+    const shown = dice.currentFaceIndex ?? 0;
+    const currentFaceIndex = index === shown ? 0 : index < shown ? shown - 1 : shown;
+    onUpdate(dice.id, { held: false, customFaces: newFaces, currentFaceIndex, targetFaceIndex: undefined, ...(newFaces.length === 0 ? { numberValue: 1, targetValue: undefined } : {}) });
   };
 
   const updateCustomFaceColor = (index: number, color: string) => {
@@ -468,7 +484,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                   max={MAX_FACES}
                   value={facesDraft ?? dice.faces} 
                   onFocus={(e) => e.currentTarget.select()}
-                  onChange={(e) => { setFacesDraft(e.target.value); setFaces(Math.trunc(Number(e.target.value))); }}
+                  onChange={(e) => { numberBeforeTyping.current ??= shownNumber(); setFacesDraft(e.target.value); setFaces(Math.trunc(Number(e.target.value))); }}
                   onBlur={leaveFacesBox}
                   onWheel={letGoOnWheel}
                   onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
@@ -723,7 +739,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                   <div className={styles.editNote}>
                     <span className={styles.modeTitle}>Edit face {editing + 1}</span>
                     <button type="button" className={styles.newFaceInstead} onClick={() => setEditFace(null)}>Add a new face instead</button>
-                    <span className={styles.sublabel} style={{ margin: 0, flexBasis: '100%' }}>Words on this face{editingParts.icon ? `, under the ${editingParts.icon.toLowerCase()}` : ''}{textDraft?.index === editing && !textDraft.text.trim() && !editingParts.icon && editingParts.text ? `. Still "${editingParts.text}" until you type` : ''}</span>
+                    <span className={styles.sublabel} style={{ margin: 0, flexBasis: '100%' }}>Text on this face{editingParts.icon ? `, under the ${editingParts.icon.toLowerCase()}` : ''}{textDraft?.index === editing && !textDraft.text.trim() && !editingParts.icon && editingParts.text ? `. Still "${editingParts.text}" until you type` : ''}</span>
                   </div>
                   <div className={styles.addFaceRow}>
                     <input
@@ -732,8 +748,8 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                       onChange={(e) => setFaceText(editing, e.target.value)}
                       onBlur={() => setTextDraft(null)}
                       onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-                      placeholder={editingParts.icon ? 'Add words under the icon' : 'Face text'}
-                      aria-label={`Words on face ${editing + 1}`}
+                      placeholder={editingParts.icon ? 'Text under the icon' : 'Face text'}
+                      aria-label={`Text on face ${editing + 1}`}
                       autoComplete="off"
                       autoCorrect="off"
                       enterKeyHint="done"

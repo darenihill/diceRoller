@@ -66,11 +66,11 @@ export const SetsModal: React.FC<SetsModalProps> = ({
 
         <h3 className={modalStyles.sectionHeader}>Backup</h3>
         <div className={styles.setsGrid}>
-          <button className={`md-card ${styles.setCard} ${modalStyles.iconCard}`} onClick={onExportBackup} title="Export games & settings to a backup file">
+          <button className={`md-card ${styles.setCard} ${modalStyles.iconCard}`} onClick={onExportBackup} title="Save your dice, games, History and settings to a file">
             <FileDown size={20} />
             <span>Export backup</span>
           </button>
-          <button className={`md-card ${styles.setCard} ${modalStyles.iconCard}`} onClick={() => document.getElementById('import-backup-input-modal')?.click()} title="Import games & settings from a backup file">
+          <button className={`md-card ${styles.setCard} ${modalStyles.iconCard}`} onClick={() => document.getElementById('import-backup-input-modal')?.click()} title="Import a backup file">
             <FileUp size={20} />
             <span>Import backup</span>
           </button>

@@ -5,6 +5,9 @@ customdiceroller.com. Public app: every merge to master publishes the site.
 
 ## Next items
 
+- ~~Done 2026-12-28~~ Deep review 2026-12-28: user stories walked at 390px, inversion, plain and
+  consistent words. Done when reviews/2026-12-28-stories.md, -inversion.md and -copy.md are on
+  master with what was found and done about it.
 - ~~Done 2026-12-25~~ Polish: Standard components (reviews/2026-12-25-ui-components.md): text-box font,
   Clean Light edges, and buttons that follow the text size.
 - ~~Done 2026-12-25~~ Deep review 2026-12-25: user stories walked at 390px, three newcomers with

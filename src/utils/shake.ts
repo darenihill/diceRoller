@@ -13,14 +13,22 @@ export interface MotionSample {
 const GRAVITY = 9.81;
 export const SHAKE_THRESHOLD = 15; // m/s² beyond still, a firm shake rather than a step or a tilt
 export const SHAKE_COOLDOWN_MS = 1200; // one roll per shake, not one per jolt
+export const SHAKE_REST_MS = 500; // a shake ends once the phone has been this long without a jolt
 
 /** Returns a function that says true once per shake. */
 export function createShakeDetector(threshold = SHAKE_THRESHOLD, cooldownMs = SHAKE_COOLDOWN_MS) {
   let lastShake = -Infinity;
+  let lastJolt = -Infinity;
+  let hasRolled = false; // this shake, from its first jolt to a rest
   return (s: MotionSample): boolean => {
     const magnitude = Math.sqrt(s.x * s.x + s.y * s.y + s.z * s.z);
     const force = s.includesGravity ? Math.abs(magnitude - GRAVITY) : magnitude;
-    if (force < threshold || s.t - lastShake < cooldownMs) return false;
+    if (force < threshold) return false;
+    // Shaking on for 3 seconds rolled again over the total (inversion review 2026-12-28)
+    if (s.t - lastJolt >= SHAKE_REST_MS) hasRolled = false;
+    lastJolt = s.t;
+    if (hasRolled || s.t - lastShake < cooldownMs) return false;
+    hasRolled = true;
     lastShake = s.t;
     return true;
   };

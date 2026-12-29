@@ -21,14 +21,18 @@ let listening = false;
 const ourStep = () => !!(window.history.state && window.history.state[STATE_KEY]);
 
 const arm = () => {
-  if (armed) return;
-  window.history.pushState({ ...(window.history.state ?? {}), [STATE_KEY]: true }, '');
+  // The step of whatever just closed is still coming off, and would take this
+  // one with it: onPopState arms again once it has landed (second read, 2026-12-28)
+  if (armed || ignorePops > 0) return;
+  // A reload with something open leaves its step behind: use that one again
+  if (!ourStep()) window.history.pushState({ ...(window.history.state ?? {}), [STATE_KEY]: true }, '');
   armed = true;
 };
 
 const onPopState = () => {
   if (ignorePops > 0) {
     ignorePops--;
+    if (stack.length > 0) arm();
     return;
   }
   armed = false;

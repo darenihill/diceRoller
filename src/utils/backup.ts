@@ -10,9 +10,10 @@ import { usedFaceImages, importFaceImages } from './faceImages';
 import { MAX_HISTORY_LENGTH } from './constants';
 import { readItem, saveItem, saveQuietly, removeItem } from './safeStorage';
 import { RECENTLY_DELETED_KEY, addDeleted, type DeletedThing } from './recentlyDeleted';
-import { sanitizeRollHistory } from '../hooks/useDiceState';
+import { sanitizeRollHistory, isModifier, readStoredModifier, readStoredAdvantage, MODIFIER_KEY, ADVANTAGE_KEY } from '../hooks/useDiceState';
 import { diceSignature } from './setName';
 import { SAVED } from './savedValues';
+import { cleanStats } from './analytics';
 import { BUZZ_KEY, BUZZ_SHOWN_KEY } from './buzz';
 import { loadSavedRolls, sanitizeSavedRolls, withSavedRoll, SAVED_ROLLS_KEY } from './savedRolls';
 
@@ -42,6 +43,8 @@ export function buildBackup(onScreen?: DiceData[]) {
     soundEnabled: readItem(SAVED.sound) === 'true',
     diceScale: sanitizeDiceScale(readItem(SAVED.diceScale)),
     rpgMode: readItem(SAVED.rpgMode) === 'true',
+    modifier: readStoredModifier(),
+    advantage: readStoredAdvantage(),
     shakeToRoll: readItem(SAVED.shakeToRoll) === 'true',
     targetHighlight: readItem(SAVED.targetHighlight) || '',
     tableView: readItem(SAVED.tableView) === 'true',
@@ -128,13 +131,19 @@ export function restoreBackup(input: unknown, onScreen: DiceData[] = []): Restor
   if (typeof data.shakeToRoll === 'boolean') keep(SAVED.shakeToRoll, String(data.shakeToRoll));
   if (typeof data.targetHighlight === 'string') keep(SAVED.targetHighlight, data.targetHighlight.slice(0, 200));
   // Added after 1.1 without a version change: older backups leave these as they are
+  if (isModifier(data.modifier)) keep(MODIFIER_KEY, String(data.modifier));
+  if (data.advantage === 'normal' || data.advantage === 'advantage' || data.advantage === 'disadvantage') keep(ADVANTAGE_KEY, data.advantage);
   if (typeof data.tableView === 'boolean') keep(SAVED.tableView, String(data.tableView));
   if (typeof data.brightRings === 'boolean') keep(SAVED.brightRings, String(data.brightRings));
   if (typeof data.sortDice === 'boolean') keep(SAVED.sortDice, String(data.sortDice));
   // A backup can turn page metrics off, never back on: almost every backup says
   // "on" (the default), and the choice made on this device wins (privacy review, 2026-11-09)
   if (data.telemetryEnabled === false) keep(SAVED.telemetry, 'false');
-  if (isObject(data.usageStats)) keep(SAVED.usageStats, JSON.stringify(data.usageStats));
+  // Stats can't come back from Recently deleted, so the ones with more rolls stay:
+  // an old backup never cuts this device's down (inversion review 2026-12-28)
+  if (isObject(data.usageStats) && cleanStats(data.usageStats).totalRolls >= cleanStats(readJson<unknown>(SAVED.usageStats, null)).totalRolls) {
+    keep(SAVED.usageStats, JSON.stringify(data.usageStats));
+  }
   // Older backups have no buzz settings; they keep this phone's own
   if (typeof data.buzzOnLand === 'boolean') keep(BUZZ_KEY, String(data.buzzOnLand));
   if (data.buzzSwitchShown === true) keep(BUZZ_SHOWN_KEY, 'true');
