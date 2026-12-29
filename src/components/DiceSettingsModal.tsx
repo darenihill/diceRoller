@@ -6,8 +6,9 @@ import { FACE_ICON_PREFIX, parseFaceContent, buildFace, faceNumericValue, getCon
 import { X, Plus, Minus, Star, Check, Copy, Trash2, ImagePlus, ImageOff, Rainbow, Palette, Smile, Type, ChevronDown, GripVertical } from 'lucide-react';
 import { addFaceImage, useFaceImages, shrinkImage } from '../utils/faceImages';
 import { ALL_ICONS, COMMON_ICONS } from '../utils/iconUtils';
-import { MAX_CUSTOM_FACES, MAX_FACE_TEXT_LENGTH } from '../utils/constants';
+import { MAX_CUSTOM_FACES, MAX_FACE_TEXT_LENGTH, MAX_FACES, MAX_NAME_LENGTH, MIN_FACES } from '../utils/constants';
 import { splitFaceList, pastedListForBox, listFitsBox } from '../utils/faceList';
+import { afterPress } from '../utils/afterPress';
 import { ColorPicker } from './ColorPicker';
 import styles from './DiceSettingsModal.module.css';
 
@@ -18,6 +19,10 @@ const PANELS = [
   ['icons', 'Icons', Smile],
   ['text', 'Text', Type],
 ] as const;
+
+/** Scrolling with the pointer over a number box being typed in changed the number,
+ *  and in Number of faces that replaced a die's own faces (forms review, 2026-12-28) */
+const letGoOnWheel = (e: React.WheelEvent<HTMLInputElement>) => e.currentTarget.blur();
 
 interface DiceSettingsModalProps {
   dice: DiceData;
@@ -116,8 +121,21 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
   const latestDice = useRef(dice);
   useEffect(() => { latestDice.current = dice; }, [dice]);
 
+  // More faces than the app keeps came back as 1000 after a reload (forms review, 2026-12-28)
   const setFaces = (num: number) => {
-    if (num > 0) onUpdate(dice.id, { held: false, faces: num, customFaces: [] });
+    if (num >= MIN_FACES) onUpdate(dice.id, { held: false, faces: Math.min(num, MAX_FACES), customFaces: [] });
+  };
+
+  /** Leaving the faces box puts the die's own count back, so a number it couldn't take is named */
+  const leaveFacesBox = () => {
+    const typed = facesDraft?.trim() ? Number(facesDraft) : NaN;
+    const own = dice.customFaces.length;
+    if (typed < MIN_FACES || typed > MAX_FACES) afterPress(() => {
+      // The tap that left the box was Undo: "Faces are back" is the news then
+      if (latestDice.current.customFaces.length > own) return;
+      onNote?.(`A die can have ${MIN_FACES} to ${MAX_FACES} faces.`);
+    });
+    setFacesDraft(null);
   };
 
   const addCustomFace = (text: string) => {
@@ -335,11 +353,11 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
     try {
       id = addFaceImage(await shrinkImage(file), allDice);
     } catch {
-      setPictureError("That file couldn't be read as a picture.");
+      setPictureError("Couldn't open that picture. Try another file.");
       return;
     }
     if (!id) {
-      setPictureError('This device has no room for more pictures.');
+      setPictureError('No room for this picture. Remove others first.');
       return;
     }
     const target = pictureTarget.current;
@@ -415,7 +433,11 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                 id={`${fieldId}-name`}
                 type="text" 
                 autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="words"
+                spellCheck={false}
                 enterKeyHint="done"
+                maxLength={MAX_NAME_LENGTH}
                 onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
                 value={dice.name || ''} 
                 onChange={(e) => onUpdate(dice.id, { name: e.target.value })}
@@ -432,8 +454,9 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                   </span>
                 )}
               </label>
+              {/* aria-disabled, not disabled: the keyboard's place isn't lost at 1 or 1000 */}
               <div className={styles.stepperRow}>
-                <button className={styles.stepperBtn} onClick={() => setFaces(dice.faces - 1)} title="Decrease faces">
+                <button className={styles.stepperBtn} onClick={() => { if (dice.faces > MIN_FACES) setFaces(dice.faces - 1); }} aria-disabled={dice.faces <= MIN_FACES} title="Decrease faces">
                   <Minus size={18} strokeWidth={2.5} />
                 </button>
                 <input 
@@ -441,15 +464,17 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                   type="number" 
                   inputMode="numeric"
                   enterKeyHint="done"
-                  min={1}
+                  min={MIN_FACES}
+                  max={MAX_FACES}
                   value={facesDraft ?? dice.faces} 
                   onFocus={(e) => e.currentTarget.select()}
-                  onChange={(e) => { setFacesDraft(e.target.value); setFaces(parseInt(e.target.value, 10)); }}
-                  onBlur={() => setFacesDraft(null)}
+                  onChange={(e) => { setFacesDraft(e.target.value); setFaces(Math.trunc(Number(e.target.value))); }}
+                  onBlur={leaveFacesBox}
+                  onWheel={letGoOnWheel}
                   onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
                   className={styles.stepperInput}
                 />
-                <button className={styles.stepperBtn} onClick={() => setFaces(dice.faces + 1)} title="Increase faces">
+                <button className={styles.stepperBtn} onClick={() => { if (dice.faces < MAX_FACES) setFaces(dice.faces + 1); }} aria-disabled={dice.faces >= MAX_FACES} title="Increase faces">
                   <Plus size={18} strokeWidth={2.5} />
                 </button>
               </div>
@@ -470,7 +495,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
           
           {dice.customFaces.length > 0 && (
             <p className={styles.sublabel} style={{ margin: '0 0 6px' }}>
-              The number box sets what a face counts as in totals, like a star as 6.
+              Number box: what the face counts as in totals
             </p>
           )}
           {dice.customFaces.some(f => parseFaceContent(f).image) && (
@@ -480,7 +505,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
           )}
           {dice.customFaces.length > 1 && (
             <p id={`${fieldId}-grip-help`} className={styles.sublabel} style={{ margin: '0 0 6px' }}>
-              Drag a face by its grip to change the order. Rolls stay the same.
+              Drag the grip to change the order
             </p>
           )}
           <div className={styles.facesGrid}>
@@ -561,6 +586,8 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                         inputMode="numeric"
                         enterKeyHint="done"
                         onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                        onFocus={(e) => e.currentTarget.select()}
+                        onWheel={letGoOnWheel}
                         value={parsed.value ?? ''}
                         placeholder={String(faceNumericValue(f))}
                         onChange={(e) => updateCustomFaceValue(i, e.target.value)}
@@ -626,6 +653,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                     label={`Color for face ${activeFace + 1}`}
                     value={activeFaceColour}
                     sameAs={dice.color}
+                    subject={`${dice.customFaces.length} ${parseFaceContent(dice.customFaces[activeFace] ?? '').content}`}
                     onChange={(color) => updateCustomFaceColor(activeFace, color)}
                   />
                 </div>
@@ -647,13 +675,13 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                   the face tapped above (owner, 2026-11-10: "a clear add vs update") */}
               {editing !== null ? (
                 <div className={styles.editNote}>
-                  <span className={styles.modeTitle}>Changing face {editing + 1}</span>
+                  <span className={styles.modeTitle}>Edit face {editing + 1}</span>
                   <button type="button" className={styles.newFaceInstead} onClick={() => setEditFace(null)}>Add a new face instead</button>
-                  <span className={styles.sublabel} style={{ margin: 0, flexBasis: '100%' }}>Tap an icon to put it on this face</span>
+                  <span className={styles.sublabel} style={{ margin: 0, flexBasis: '100%' }}>Pick an icon for this face</span>
                 </div>
               ) : (
                 <div className={styles.editNote}>
-                  <span className={styles.modeTitle}>Adding a new face</span>
+                  <span className={styles.modeTitle}>New face</span>
                   {dice.customFaces.length > 0 && (
                     <span className={styles.sublabel} style={{ margin: 0, flexBasis: '100%' }}>To change a face, tap it above</span>
                   )}
@@ -693,9 +721,9 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
               {editing !== null && editingParts ? (
                 <>
                   <div className={styles.editNote}>
-                    <span className={styles.modeTitle}>Changing face {editing + 1}</span>
+                    <span className={styles.modeTitle}>Edit face {editing + 1}</span>
                     <button type="button" className={styles.newFaceInstead} onClick={() => setEditFace(null)}>Add a new face instead</button>
-                    <span className={styles.sublabel} style={{ margin: 0, flexBasis: '100%' }}>Words on this face{editingParts.icon ? `, under the ${editingParts.icon.toLowerCase()}` : ''}. {textDraft?.index === editing && !textDraft.text.trim() && !editingParts.icon && editingParts.text ? `Empty, so it stays "${editingParts.text}" until you type` : 'Changes save as you type'}</span>
+                    <span className={styles.sublabel} style={{ margin: 0, flexBasis: '100%' }}>Words on this face{editingParts.icon ? `, under the ${editingParts.icon.toLowerCase()}` : ''}{textDraft?.index === editing && !textDraft.text.trim() && !editingParts.icon && editingParts.text ? `. Still "${editingParts.text}" until you type` : ''}</span>
                   </div>
                   <div className={styles.addFaceRow}>
                     <input
@@ -707,6 +735,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                       placeholder={editingParts.icon ? 'Add words under the icon' : 'Face text'}
                       aria-label={`Words on face ${editing + 1}`}
                       autoComplete="off"
+                      autoCorrect="off"
                       enterKeyHint="done"
                       className={styles.inputField}
                       style={{ flex: 1, minWidth: 0 }}
@@ -716,7 +745,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
               ) : (
               <>
               <div className={styles.editNote}>
-                <span className={styles.modeTitle}>Adding a new face</span>
+                <span className={styles.modeTitle}>New face</span>
                 {dice.customFaces.length > 0 && (
                   <span className={styles.sublabel} style={{ margin: 0, flexBasis: '100%' }}>To change a face, tap it above</span>
                 )}
@@ -731,6 +760,7 @@ export const DiceSettingsModal: React.FC<DiceSettingsModalProps> = ({ dice, isOp
                   placeholder="Like Sam, Ana, Max"
                   aria-label="Custom face text"
                   autoComplete="off"
+                  autoCorrect="off"
                   className={styles.inputField}
                   style={{ flex: 1, minWidth: 0 }}
                 />

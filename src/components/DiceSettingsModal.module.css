@@ -71,7 +71,8 @@
   height: 48px;
   padding: 0 12px;
   border-radius: var(--shape-small);
-  font-size: 0.875rem;
+  /* 16px or more: iPhone Safari zooms the page in on a box with smaller text */
+  font-size: 1rem;
 }
 
 /* One field per block: the die colour picker needs the full width */
@@ -101,18 +102,26 @@
   justify-content: center;
 }
 
+/* At 1 or 1000 faces there is no further to go */
+.stepperBtn[aria-disabled='true'] {
+  opacity: 0.38;
+  cursor: default;
+}
+
 @media (hover: hover) {
-  .stepperBtn:hover {
+  .stepperBtn:not([aria-disabled='true']):hover {
     background-color: var(--md-sys-color-surface-hover);
   }
 }
 
 .stepperInput {
-  width: 56px;
+  /* Holds 1000 at any text size */
+  width: max(56px, 3.5rem);
+  -moz-appearance: textfield;
   height: 48px;
   padding: 0 4px;
   border-radius: var(--shape-small);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 600;
   text-align: center;
 }
@@ -488,14 +497,17 @@
 /* "Counts as" number for a face; blank uses the face's own number (0 for symbols) */
 .faceValueInput {
   width: 52px;
-  height: 28px;
-  padding: 0 6px;
+  height: 44px;
+  padding: 0 2px;
   border-radius: var(--shape-small);
-  font-size: 0.875rem;
+  /* At least 16px, so iPhone Safari doesn't zoom in; no bigger, as the row can't widen */
+  font-size: max(16px, 0.875rem);
   text-align: center;
   -moz-appearance: textfield;
 }
 
+.stepperInput::-webkit-outer-spin-button,
+.stepperInput::-webkit-inner-spin-button,
 .faceValueInput::-webkit-outer-spin-button,
 .faceValueInput::-webkit-inner-spin-button {
   -webkit-appearance: none;

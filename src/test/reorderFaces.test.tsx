@@ -36,7 +36,7 @@ describe('reordering custom faces', () => {
   it('each face has a grip, explained in words', () => {
     render(<Harness />);
     expect(screen.getAllByRole('button', { name: /^Move face/ })).toHaveLength(3);
-    expect(screen.getByText(/Drag a face by its grip/)).toBeInTheDocument();
+    expect(screen.getByText('Drag the grip to change the order')).toBeInTheDocument();
   });
 
   it('arrow keys move a face with its color, and the shown face follows', () => {

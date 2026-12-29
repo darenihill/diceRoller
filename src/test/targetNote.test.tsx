@@ -12,8 +12,8 @@ describe('Target hit check', () => {
   });
 
   it('names the skipped part and what still counts', () => {
-    expect(targetNote('7, x, 11')).toBe('“x” isn\'t a whole number. Still counting: 7, 11.');
-    expect(targetNote('a, b')).toBe('“a”, “b” aren\'t whole numbers. Nothing counts yet.');
+    expect(targetNote('7, x, 11')).toBe('“x” isn\'t a whole number. Targets: 7, 11.');
+    expect(targetNote('a, b')).toBe('“a”, “b” aren\'t whole numbers. No targets set.');
   });
 
   it('counts exactly what a roll counts', () => {

@@ -82,7 +82,7 @@ describe('Undo of a saved roll, second read', () => {
     saveRoll('3d6', 'Newest');
     localStorage.removeItem('recentlyDeleted');
     undo();
-    expect(document.body.textContent).toContain('You can keep 20 saved rolls. Remove one to add another.');
+    expect(document.body.textContent).toContain('Not restored. Remove a saved roll first (20 max).');
   });
 });
 

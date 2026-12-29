@@ -49,7 +49,7 @@ describe('a share link opened in the tab Dice Roller is already in', () => {
     render(<App />);
     openLinkInThisTab('#share=not-a-real-link');
     expect(dieNames()).toEqual(['Settings for Lunch']);
-    expect(screen.getByText(/That share link couldn't be read/)).toBeInTheDocument();
+    expect(screen.getByText(/Couldn't open that share link/)).toBeInTheDocument();
   });
 
   it('other changes after # are left alone', () => {

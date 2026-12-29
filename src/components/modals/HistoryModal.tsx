@@ -181,7 +181,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
     <Modal isOpen={isOpen} onClose={onClose} title="History" header={tabsHeader} steady>
       {tab !== 'stats' && rollHistory.length === 0 ? (
         <div className={modalStyles.emptyHistory}>
-          <p>No rolls yet. Each roll shows here.</p>
+          <p>No rolls yet. Tap Roll to start.</p>
           {deletedButton}
         </div>
       ) : (
@@ -210,7 +210,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
             <div className={styles.historyList}>
               <h3 className={modalStyles.sectionHeader}>Rolls ({rollHistory.length})</h3>
               {reusable.size > 0 && (<>
-                <p id={`${tabsId}-reuse`} className={modalStyles.toggleDesc} style={{ margin: '0 0 4px' }}>Tap a roll to put its dice back out, ready to roll again.</p>
+                <p id={`${tabsId}-reuse`} className={modalStyles.toggleDesc} style={{ margin: '0 0 4px' }}>Tap a roll to load its dice</p>
                 <span id={`${tabsId}-retype`} className={styles.srOnly}>Puts this typed roll back in the roll box.</span>
               </>)}
               {rollHistory.map((roll, i) => (
@@ -296,7 +296,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
               )}
               {noNumbers ? (
                 <p className={modalStyles.freqNote} data-testid="freq-no-numbers">
-                  These dice have words, not numbers, so there is no total to count. History lists the faces each roll showed.
+                  Dice with words have no total. See each roll in History.
                 </p>
               ) : (
               <div className={modalStyles.freqCard}>

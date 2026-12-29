@@ -86,7 +86,7 @@ describe('Dice replaced by a History row', () => {
     fireEvent.click(screen.getByRole('button', { name: 'History' }));
   };
   const tapRow = (n: number) =>
-    fireEvent.click(screen.getAllByRole('button', { description: /put its dice back out/ })[n]);
+    fireEvent.click(screen.getAllByRole('button', { description: /load its dice/ })[n]);
 
   it('keep a hand-made die no roll holds, and Undo takes the row out', () => {
     outLast([chore]);
@@ -114,7 +114,7 @@ describe('Dice replaced by a History row', () => {
 describe('Dice replaced by a typed roll', () => {
   const putOut = (text: string) => {
     fireEvent.change(screen.getByLabelText('Type a roll, like 2d6+3 or d20 adv'), { target: { value: text } });
-    fireEvent.click(screen.getByRole('button', { name: 'Put out these dice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Load these dice' }));
   };
 
   it('keep your own die in Recently deleted', () => {

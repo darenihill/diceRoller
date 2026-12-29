@@ -51,7 +51,7 @@ describe('Reading a typed roll', () => {
     expect(ok('2d20 dis').text).toBe('2d20 dis');
     expect(ok('adv d20+7')).toMatchObject({ modifier: 7, advantage: 'advantage' });
     expect(note('d20 adv dis')).toMatch(/once/);
-    expect(note('2d6*3')).toMatch(/can't read "\*"/);
+    expect(note('2d6*3')).toMatch(/^Can't read "\*"/);
   });
 
   it('gives a short note for typos and out-of-range rolls', () => {
@@ -61,7 +61,7 @@ describe('Reading a typed roll', () => {
     expect(note('2d1')).toMatch(/2 to 1000 faces/);
     expect(note('60d6')).toMatch(/most is 50/);
     expect(note('1d8+2d6 adv')).toMatch(/one kind of die/);
-    expect(note('d20-d4')).toMatch(/add dice, not take them away/);
+    expect(note('d20-d4')).toMatch(/^Can't subtract dice/);
   });
 });
 
@@ -97,7 +97,7 @@ describe('Type a roll box', () => {
     render(<App />);
     const box = screen.getByRole('textbox', { name: /Type a roll/ });
     fireEvent.change(box, { target: { value: '2d6+3' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Put out these dice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Load these dice' }));
     act(() => { vi.advanceTimersByTime(ROLL_DURATION_MS + 50); });
 
     // Nothing rolled yet
@@ -105,7 +105,7 @@ describe('Type a roll box', () => {
     expect(screen.getAllByLabelText(/^d6 showing/)).toHaveLength(2);
     expect(screen.queryAllByLabelText(/^d4 showing/)).toHaveLength(0);
     expect(screen.getByTestId('modifier-chip')).toHaveTextContent('+3');
-    expect(screen.getByText('Put out 2d6+3')).toBeInTheDocument();
+    expect(screen.getByText('Loaded 2d6+3')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(screen.getAllByLabelText(/^d4 showing/)).toHaveLength(1);
@@ -135,7 +135,7 @@ describe('Type a roll box', () => {
     const box = screen.getByRole('textbox', { name: /Type a roll/ });
     fireEvent.change(box, { target: { value: '2x6' } });
     fireEvent.submit(box.closest('form')!);
-    expect(screen.getByText(/can't read/)).toBeInTheDocument();
+    expect(screen.getByText(/^Can't read/)).toBeInTheDocument();
     expect(box).toHaveAttribute('aria-invalid', 'true');
   });
 });

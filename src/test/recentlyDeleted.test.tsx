@@ -98,7 +98,7 @@ describe('the bar inside an open dialog', () => {
     expect(screen.getByTestId('undo-bar')).toHaveTextContent('"Mia" moved to place 2 of 3');
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(screen.getByRole('button', { name: /^Face 1:.*Mia/ })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Faces are as they were');
+    expect(screen.getByRole('status')).toHaveTextContent('Face change undone');
     fireEvent.keyDown(screen.getByRole('button', { name: /^Move face 1,/ }), { key: 'ArrowDown' });
     fireEvent.click(screen.getByRole('button', { name: 'Remove face 3' }));
     expect(screen.getByTestId('undo-bar')).toHaveTextContent('Removed face Ava');
@@ -222,7 +222,7 @@ describe('nothing is lost on the way back', () => {
     seed(150, 120);
     fireEvent.click(screen.getByRole('button', { name: 'Restore 150 rolls' }));
     expect(history()).toHaveLength(200);
-    expect(screen.getByText('80 rolls are back. History is full, so 70 stay here')).toBeInTheDocument();
+    expect(screen.getByText('80 rolls are back. History is full: 70 still here.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Restore 70 rolls' })).toBeInTheDocument();
     const all = new Set([...history(), ...(readDeleted()[0] as { rolls: RollHistoryItem[] }).rolls].map(r => r.id));
     expect(all.size).toBe(270);
@@ -231,7 +231,7 @@ describe('nothing is lost on the way back', () => {
   it('a full History keeps the row whole', () => {
     seed(150, 200);
     fireEvent.click(screen.getByRole('button', { name: 'Restore 150 rolls' }));
-    expect(screen.getByText('History is full. Clear it first, then restore these')).toBeInTheDocument();
+    expect(screen.getByText('Not restored. History is full. Clear it first.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Restore 150 rolls' })).toBeInTheDocument();
   });
 

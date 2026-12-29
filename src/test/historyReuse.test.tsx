@@ -51,8 +51,8 @@ describe('putting a past roll back out', () => {
     const onReuse = vi.fn();
     const roll = rolled([die(6, '#E32227')]);
     render(<HistoryModal isOpen onClose={() => {}} rollHistory={[roll, { ...roll, id: 's', single: true }]} onClearHistory={() => {}} onReuse={onReuse} />);
-    expect(screen.getByText('Tap a roll to put its dice back out, ready to roll again.')).toBeTruthy();
-    const buttons = screen.getAllByRole('button', { description: /put its dice back out/ });
+    expect(screen.getByText('Tap a roll to load its dice')).toBeTruthy();
+    const buttons = screen.getAllByRole('button', { description: /load its dice/ });
     expect(buttons).toHaveLength(1);
     // The row's own words stay its name, so a screen reader still hears the faces
     expect(buttons[0].textContent).toContain('a: 4, b: 5');
@@ -73,8 +73,8 @@ describe('in the app', () => {
     render(<App />);
     const before = screen.getAllByRole('group', { name: / showing / }).length;
     openHistory();
-    fireEvent.click(screen.getByRole('button', { description: /put its dice back out/ }));
-    await waitFor(() => expect(screen.queryByRole('button', { description: /put its dice back out/ })).toBeNull());
+    fireEvent.click(screen.getByRole('button', { description: /load its dice/ }));
+    await waitFor(() => expect(screen.queryByRole('button', { description: /load its dice/ })).toBeNull());
     expect(screen.getAllByRole('group', { name: / showing / })).toHaveLength(3);
     expect(screen.getByText('Loaded dice from History')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^undo/i }));

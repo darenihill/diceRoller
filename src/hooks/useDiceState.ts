@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import type { DiceData } from '../types';
 import { generateId, parseFaceContent, faceNumericValue, faceLabel, isNumberedFaces, percentileBonus } from '../utils/diceUtils';
 import { luckSet } from '../utils/fairOdds';
+import { checkTargets } from '../utils/targets';
 import { MAX_DICE_LIMIT, MAX_HISTORY_LENGTH, MAX_NAME_LENGTH, ROLL_DURATION_MS, TOAST_DURATION_MS } from '../utils/constants';
 import { randomBelow } from '../utils/fairRandom';
 import { saveItem, readItem, removeItem } from '../utils/safeStorage';
@@ -198,7 +199,7 @@ export const useDiceState = () => {
   const addDice = useCallback((template?: Partial<DiceData>) => {
     setDiceList(prev => {
       if (prev.length >= MAX_DICE_LIMIT) {
-        showToast(`You can have up to ${MAX_DICE_LIMIT} dice.`);
+        showToast(`Not added. Remove a die first (${MAX_DICE_LIMIT} max).`);
         return prev;
       }
       const newDice: DiceData = {
@@ -421,7 +422,7 @@ export const useDiceState = () => {
     // Evaluate Target Highlight Match (e.g. "7" or "6, 8")
     let isTargetHit = false;
     if (onlyId === undefined && targetHighlight.trim()) {
-      const targets = targetHighlight.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n));
+      const targets = checkTargets(targetHighlight).counts;
       if (targets.includes(finalTotal)) {
         isTargetHit = true;
       }

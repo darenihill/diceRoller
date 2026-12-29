@@ -1,6 +1,7 @@
 import React from 'react';
 import { Modal } from '../Modal';
 import { DialogNotice } from '../DialogNotice';
+import { MAX_NAME_LENGTH } from '../../utils/constants';
 import modalStyles from './Modals.module.css';
 
 interface SaveDialogProps {
@@ -45,6 +46,10 @@ export const SaveDialog: React.FC<SaveDialogProps> = ({
           autoFocus
           data-autofocus
           autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="words"
+          spellCheck={false}
+          maxLength={MAX_NAME_LENGTH}
           enterKeyHint="done"
           type="text" 
           value={saveName} 

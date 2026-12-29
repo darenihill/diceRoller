@@ -168,7 +168,7 @@ describe('Table view switch and big total', () => {
     render(<App />);
     fireEvent.change(screen.getByRole('textbox', { name: /type a roll/i }), { target: { value: '2d6+3' } });
     // + puts the typed dice out (owner, 2026-11-10); the big Roll rolls them
-    fireEvent.click(within(screen.getByRole('form', { name: 'Type a roll' })).getByRole('button', { name: 'Put out these dice' }));
+    fireEvent.click(within(screen.getByRole('form', { name: 'Type a roll' })).getByRole('button', { name: 'Load these dice' }));
     roll();
     const view = screen.getByTestId('table-view');
     expect(within(view).getAllByRole('listitem')).toHaveLength(2);
